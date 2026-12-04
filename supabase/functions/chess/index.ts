@@ -12,7 +12,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SITE = "https://edunest-chess.vercel.app";
 const BOT = "edunestchess_bot";
 const ORIGINS = new Set([SITE, "https://chess-azure-rho.vercel.app", "http://localhost:8123"]);
-const SETUP_VERSION = "v1";
+const SETUP_VERSION = "v2";
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 4, idle_timeout: 20 });
@@ -54,29 +54,76 @@ async function ensureBot() {
   const [row] = await sql`select value from chess.meta where key = 'bot_setup'`;
   if (row?.value === tag) { botReady = true; return; }
   const secret = await webhookSecret(TOKEN);
-  await tg("setWebhook", { url: `${SUPABASE_URL}/functions/v1/chess`, secret_token: secret, allowed_updates: ["message"] });
+  const wh = await tg("setWebhook", { url: `${SUPABASE_URL}/functions/v1/chess`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: false });
+  // A wrong or revoked token fails here; don't mark the bot ready, so the next visit tries again.
+  if (!wh?.ok) throw new Error(`setWebhook failed: ${wh?.description ?? "no answer"}`);
   await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "♟ Chess", web_app: { url: SITE } } });
-  await tg("setMyCommands", { commands: [{ command: "start", description: "Open EduNest Chess" }] });
-  await tg("setMyDescription", { description: "EduNest Chess by Teacher A'zamjon Toxirov: lessons, puzzles and live games. English and O‘zbekcha." });
+  await tg("setMyCommands", { commands: [
+    { command: "start", description: "Open EduNest Chess" },
+    { command: "play", description: "Play a game now" },
+    { command: "contact", description: "Share your phone number with the teacher" },
+    { command: "help", description: "How to use this bot" },
+  ] });
+  await tg("setMyCommands", { language_code: "uz", commands: [
+    { command: "start", description: "EduNest Chess’ni ochish" },
+    { command: "play", description: "Hozir o‘ynash" },
+    { command: "contact", description: "Telefon raqamni ustozga yuborish" },
+    { command: "help", description: "Bot qanday ishlaydi" },
+  ] });
+  await tg("setMyDescription", { description: "EduNest Chess by Teacher A'zamjon Toxirov: lessons, puzzles, mini-games and live games. English and O‘zbekcha." });
+  await tg("setMyDescription", { language_code: "uz", description: "Ustoz A'zamjon Toxirovning EduNest Chess platformasi: darslar, masalalar, mini o‘yinlar va jonli o‘yinlar." });
+  await tg("setMyShortDescription", { short_description: "Learn and play chess with Teacher A'zamjon Toxirov ♟" });
   await sql`insert into chess.meta (key, value) values ('bot_setup', ${tag}) on conflict (key) do update set value = excluded.value`;
   botReady = true;
 }
 
+const isUz = (from: any) => !String(from?.language_code ?? "").startsWith("en");
+const TXT = {
+  welcome: ["Welcome to EduNest Chess! ♟\nLessons, puzzles, mini-games and live games with other students.\n\nTap the button to start:", "EduNest Chess’ga xush kelibsiz! ♟\nDarslar, masalalar, mini o‘yinlar va boshqa o‘quvchilar bilan jonli o‘yinlar.\n\nBoshlash uchun tugmani bosing:"],
+  invite: ["You've been challenged to a game! ⚔️ Tap the button:", "Sizni shaxmat o‘yiniga chaqirishdi! ⚔️ Tugmani bosing:"],
+  play: ["Ready? Tap the button and press “Play online”. ⚡", "Tayyormisiz? Tugmani bosing va “Onlayn o‘ynash”ni tanlang. ⚡"],
+  ask: ["📱 Please share your phone number so the teacher can contact you about lessons. Tap the button below.", "📱 Ustoz siz bilan bog‘lanishi uchun telefon raqamingizni yuboring. Pastdagi tugmani bosing."],
+  share: ["📱 Share my phone number", "📱 Raqamimni yuborish"],
+  thanks: ["✅ Thank you! Your number is saved. Now let's play:", "✅ Rahmat! Raqamingiz saqlandi. Endi o‘ynaymiz:"],
+  notyours: ["Please share your own number with the button below.", "Iltimos, pastdagi tugma orqali o‘z raqamingizni yuboring."],
+  help: ["How it works:\n♟ /start — open the app\n⚡ /play — play a game now\n📱 /contact — share your phone number\n\nYou can also open the app any time with the “♟ Chess” button next to the message box.", "Qanday ishlaydi:\n♟ /start — ilovani ochish\n⚡ /play — hozir o‘ynash\n📱 /contact — telefon raqamni yuborish\n\nIlovani istalgan vaqt xabar maydoni yonidagi “♟ Chess” tugmasi orqali ham ochishingiz mumkin."],
+  open: ["♟ Open EduNest Chess", "♟ EduNest Chess’ni ochish"],
+  openGame: ["♟ Open the game", "♟ O‘yinni ochish"],
+};
+const say = (key: keyof typeof TXT, uz: boolean) => TXT[key][uz ? 1 : 0];
+const openButton = (uz: boolean, url = SITE, key: keyof typeof TXT = "open") =>
+  ({ inline_keyboard: [[{ text: say(key, uz), web_app: { url } }]] });
+const contactKeyboard = (uz: boolean) =>
+  ({ keyboard: [[{ text: say("share", uz), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
+
 async function onBotUpdate(update: any) {
   const msg = update?.message;
-  const text: string = msg?.text ?? "";
-  if (!msg || !text.startsWith("/start")) return;
-  const uz = (msg.from?.language_code ?? "").startsWith("uz") || (msg.from?.language_code ?? "") === "ru";
-  const param = text.split(" ")[1] ?? "";
+  if (!msg?.from || msg.chat?.type !== "private") return;
+  const from = msg.from, chat = msg.chat.id, uz = isUz(from);
+  const send = (text: string, reply_markup?: unknown) => tg("sendMessage", { chat_id: chat, text, reply_markup });
+  await upsertPlayer(from).catch(() => {});
+  const [p] = await sql`update chess.players set bot_started_at = coalesce(bot_started_at, now()) where id = ${from.id} returning phone`;
+
+  if (msg.contact) {
+    if (Number(msg.contact.user_id) !== Number(from.id)) return send(say("notyours", uz), contactKeyboard(uz));
+    const phone = String(msg.contact.phone_number ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+    await sql`update chess.players set phone = ${phone}, contact_at = now() where id = ${from.id}`;
+    await send(say("thanks", uz), { remove_keyboard: true });
+    return send("👇", openButton(uz));
+  }
+
+  const text: string = String(msg.text ?? "").trim();
+  const [cmd, param = ""] = text.split(/\s+/);
   const game = /^g_[a-z2-9]{8}$/.test(param) ? param.slice(2) : null;
-  const url = game ? `${SITE}/?game=${game}` : SITE;
-  const words = game
-    ? (uz ? "Sizni shaxmat o‘yiniga chaqirishdi! Tugmani bosing:" : "You've been challenged to a game! Tap the button:")
-    : (uz ? "EduNest Chess’ga xush kelibsiz! Darslar, masalalar va jonli o‘yinlar. Tugmani bosing:" : "Welcome to EduNest Chess! Lessons, puzzles and live games. Tap the button:");
-  await tg("sendMessage", {
-    chat_id: msg.chat.id, text: words,
-    reply_markup: { inline_keyboard: [[{ text: game ? (uz ? "♟ O‘yinni ochish" : "♟ Open the game") : "♟ EduNest Chess", web_app: { url } }]] },
-  });
+  if (cmd === "/start" && game) return send(say("invite", uz), openButton(uz, `${SITE}/?game=${game}`, "openGame"));
+  if (cmd === "/start") {
+    await send(say("welcome", uz), openButton(uz));
+    if (!p?.phone) await send(say("ask", uz), contactKeyboard(uz));
+    return;
+  }
+  if (cmd === "/play") return send(say("play", uz), openButton(uz));
+  if (cmd === "/contact") return send(say("ask", uz), contactKeyboard(uz));
+  return send(say("help", uz), openButton(uz));
 }
 
 async function upsertPlayer(u: any) {
@@ -329,11 +376,12 @@ Deno.serve(async (req) => {
     const hook = req.headers.get("x-telegram-bot-api-secret-token");
     if (hook !== null) {
       if (hook !== (await webhookSecret(TOKEN))) return new Response("forbidden", { status: 403 });
-      await onBotUpdate(await req.json());
+      // Always answer Telegram with 200, or it keeps re-sending the same message.
+      await onBotUpdate(await req.json()).catch((e) => console.error("bot update", e));
       return new Response("ok");
     }
-    if (req.method !== "POST") return json(req, { ok: true, name: "edunest-chess" });
     await ensureBot().catch((e) => console.error("bot setup", e));
+    if (req.method !== "POST") return json(req, { ok: true, name: "edunest-chess", bot: botReady });
     const body = await req.json().catch(() => ({}));
     if (body.action === "ping") return json(req, { ok: true, bot: botReady });
 
