@@ -2,7 +2,7 @@
 import postgres from "npm:postgres@3.4.5";
 import { Chess } from "npm:chess.js@1.4.0";
 import {
-  verifyWebApp, verifyWidget, makeSession, readSession, webhookSecret,
+  verifyWebApp, makeSession, readSession, webhookSecret,
   category, eloDelta, runClock, outcome, newCode, TIME_CONTROLS,
 } from "./lib.js";
 
@@ -11,8 +11,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SITE = "https://edunest-chess.vercel.app";
 const BOT = "edunestchess_bot";
-const ORIGINS = new Set([SITE, "https://chess-azure-rho.vercel.app", "http://localhost:8123"]);
-const SETUP_VERSION = "v2";
+const ORIGINS = new Set([SITE, "http://localhost:8123"]);
+const SETUP_VERSION = "v3";
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 4, idle_timeout: 20 });
@@ -61,12 +61,16 @@ async function ensureBot() {
   await tg("setMyCommands", { commands: [
     { command: "start", description: "Open EduNest Chess" },
     { command: "play", description: "Play a game now" },
+    { command: "stats", description: "My statistics" },
+    { command: "top", description: "Top players" },
     { command: "contact", description: "Share your phone number with the teacher" },
     { command: "help", description: "How to use this bot" },
   ] });
   await tg("setMyCommands", { language_code: "uz", commands: [
     { command: "start", description: "EduNest Chess’ni ochish" },
     { command: "play", description: "Hozir o‘ynash" },
+    { command: "stats", description: "Mening statistikam" },
+    { command: "top", description: "Eng kuchli o‘quvchilar" },
     { command: "contact", description: "Telefon raqamni ustozga yuborish" },
     { command: "help", description: "Bot qanday ishlaydi" },
   ] });
@@ -83,18 +87,103 @@ const TXT = {
   invite: ["You've been challenged to a game! ⚔️ Tap the button:", "Sizni shaxmat o‘yiniga chaqirishdi! ⚔️ Tugmani bosing:"],
   play: ["Ready? Tap the button and press “Play online”. ⚡", "Tayyormisiz? Tugmani bosing va “Onlayn o‘ynash”ni tanlang. ⚡"],
   ask: ["📱 Please share your phone number so the teacher can contact you about lessons. Tap the button below.", "📱 Ustoz siz bilan bog‘lanishi uchun telefon raqamingizni yuboring. Pastdagi tugmani bosing."],
-  share: ["📱 Share my phone number", "📱 Raqamimni yuborish"],
-  thanks: ["✅ Thank you! Your number is saved. Now let's play:", "✅ Rahmat! Raqamingiz saqlandi. Endi o‘ynaymiz:"],
+  menuHint: ["Use the menu below 👇", "Pastdagi menyudan foydalaning 👇"],
+  thanks: ["✅ Thank you! Your number is saved.", "✅ Rahmat! Raqamingiz saqlandi."],
   notyours: ["Please share your own number with the button below.", "Iltimos, pastdagi tugma orqali o‘z raqamingizni yuboring."],
-  help: ["How it works:\n♟ /start — open the app\n⚡ /play — play a game now\n📱 /contact — share your phone number\n\nYou can also open the app any time with the “♟ Chess” button next to the message box.", "Qanday ishlaydi:\n♟ /start — ilovani ochish\n⚡ /play — hozir o‘ynash\n📱 /contact — telefon raqamni yuborish\n\nIlovani istalgan vaqt xabar maydoni yonidagi “♟ Chess” tugmasi orqali ham ochishingiz mumkin."],
+  help: ["How it works:\n♟ “Play” — open the app\n📊 “My stats” — your ratings, wins and XP\n🏆 “Top players” — the best students\n📱 /contact — share your phone number\n\nYou can also open the app any time with the “♟ Chess” button next to the message box.", "Qanday ishlaydi:\n♟ “O‘ynash” — ilovani ochish\n📊 “Statistikam” — reyting, g‘alabalar va XP\n🏆 “Reyting” — eng kuchli o‘quvchilar\n📱 /contact — telefon raqamni yuborish\n\nIlovani istalgan vaqt xabar maydoni yonidagi “♟ Chess” tugmasi orqali ham ochishingiz mumkin."],
   open: ["♟ Open EduNest Chess", "♟ EduNest Chess’ni ochish"],
   openGame: ["♟ Open the game", "♟ O‘yinni ochish"],
+  // Menu button labels (the bot recognises both languages).
+  b_share: ["📱 Share my phone number", "📱 Raqamimni yuborish"],
+  b_stats: ["📊 My stats", "📊 Statistikam"],
+  b_top: ["🏆 Top players", "🏆 Reyting"],
+  b_play: ["♟ Play", "♟ O‘ynash"],
+  b_help: ["ℹ️ Help", "ℹ️ Yordam"],
+  b_students: ["👥 Students", "👥 O‘quvchilar"],
 };
 const say = (key: keyof typeof TXT, uz: boolean) => TXT[key][uz ? 1 : 0];
+const isBtn = (text: string, key: keyof typeof TXT) => TXT[key].includes(text);
 const openButton = (uz: boolean, url = SITE, key: keyof typeof TXT = "open") =>
   ({ inline_keyboard: [[{ text: say(key, uz), web_app: { url } }]] });
 const contactKeyboard = (uz: boolean) =>
-  ({ keyboard: [[{ text: say("share", uz), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
+  ({ keyboard: [[{ text: say("b_share", uz), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
+function menuKeyboard(uz: boolean, hasPhone: boolean, admin: boolean) {
+  const rows: any[] = [];
+  if (!hasPhone) rows.push([{ text: say("b_share", uz), request_contact: true }]);
+  rows.push([{ text: say("b_stats", uz) }, { text: say("b_top", uz) }]);
+  rows.push([{ text: say("b_play", uz) }, { text: say("b_help", uz) }]);
+  if (admin) rows.push([{ text: say("b_students", uz) }]);
+  return { keyboard: rows, resize_keyboard: true, is_persistent: true };
+}
+
+// Dates as the students see them (Uzbekistan, UTC+5), matching the app's day and ISO-week keys.
+const localNow = () => new Date(Date.now() + 5 * 3600_000);
+const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+function weekKey(d: Date) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear();
+  const w = Math.ceil(((t.getTime() - Date.UTC(y, 0, 1)) / 86400_000 + 1) / 7);
+  return `${y}-W${String(w).padStart(2, "0")}`;
+}
+const RANKS = [["King", "Shoh", "♚", 1800], ["Queen", "Farzin", "♛", 1600], ["Rook", "Ruh", "♜", 1400], ["Bishop", "Fil", "♝", 1200], ["Knight", "Ot", "♞", 1000], ["Pawn", "Piyoda", "♟", 0]] as const;
+function rankName(rating: number, games: number, uz: boolean) {
+  if (games < 5) return uz ? "☆ Yangi (5 o‘yindan keyin daraja)" : "☆ New (rank after 5 games)";
+  const r = RANKS.find((x) => rating >= x[3])!;
+  return `${r[2]} ${uz ? r[1] : r[0]}`;
+}
+const weekXpOf = (data: any, wk: string) => (data?.xpWeek?.week === wk ? Number(data.xpWeek.xp) || 0 : 0);
+
+async function statsText(uid: number, uz: boolean) {
+  const [p] = await sql`select * from chess.players where id = ${uid}`;
+  const [g] = await sql`select
+      count(*) filter (where (white = ${uid} and result = '1-0') or (black = ${uid} and result = '0-1'))::int as wins,
+      count(*) filter (where (white = ${uid} and result = '0-1') or (black = ${uid} and result = '1-0'))::int as losses,
+      count(*) filter (where result = '1/2-1/2')::int as draws
+    from chess.games where status = 'finished' and (white = ${uid} or black = ${uid})`;
+  const [pr] = await sql`select data from chess.progress where player_id = ${uid}`;
+  const d = pr?.data ?? {};
+  const now = localNow(), wk = weekKey(now), today = dayKey(now), yesterday = dayKey(new Date(now.getTime() - 86400_000));
+  const myXp = weekXpOf(d, wk);
+  const [pos] = myXp ? await sql`select count(*)::int + 1 as n from chess.progress
+      where data->'xpWeek'->>'week' = ${wk} and case when data->'xpWeek'->>'xp' ~ '^[0-9]{1,7}$' then (data->'xpWeek'->>'xp')::int else 0 end > ${myXp}` : [null];
+  const streak = d.streak?.last === today || d.streak?.last === yesterday ? Number(d.streak.days) || 0 : 0;
+  const lessons = Object.keys(d.lessons ?? {}).length;
+  const r = p.ratings ?? {};
+  const L = uz
+    ? [`📊 ${nameOf(p)} — statistika`, "Daraja", "Reyting", "O‘yinlar", "Masala reytingi", "Bu hafta", "o‘rin", "Ketma-ket", "kun", "Darslar", "Jami XP"]
+    : [`📊 ${nameOf(p)} — stats`, "Rank", "Ratings", "Games", "Puzzle rating", "This week", "place", "Streak", "days", "Lessons", "Total XP"];
+  return [
+    L[0], "",
+    `${L[1]}: ${rankName(r.blitz ?? 1200, p.games_played, uz)}`,
+    `${L[2]}: ⚡ ${r.bullet ?? 1200} · 🔥 ${r.blitz ?? 1200} · 🕰 ${r.rapid ?? 1200}`,
+    `${L[3]}: ${p.games_played}  (✅ ${g.wins} · ❌ ${g.losses} · 🤝 ${g.draws})`,
+    `🧩 ${L[4]}: ${d.puzzle?.rating ?? 1200}`,
+    `📘 ${L[9]}: ${lessons}`,
+    `⭐ ${L[5]}: ${myXp} XP${pos ? ` (${pos.n}-${L[6]})` : ""}`,
+    `🏆 ${L[10]}: ${Number(d.xp) || 0}`,
+    `🔥 ${L[7]}: ${streak} ${L[8]}`,
+  ].join("\n");
+}
+
+async function topText(uz: boolean) {
+  const wk = weekKey(localNow());
+  const best = await sql`select * from chess.players where games_played > 0 order by (ratings->>'blitz')::int desc limit 10`;
+  const week = await sql`select * from (
+      select p.*, case when pr.data->'xpWeek'->>'xp' ~ '^[0-9]{1,7}$' then (pr.data->'xpWeek'->>'xp')::int else 0 end as week_xp
+      from chess.progress pr join chess.players p on p.id = pr.player_id where pr.data->'xpWeek'->>'week' = ${wk}) t
+    where week_xp > 0 order by week_xp desc limit 10`;
+  const medal = (i: number) => ["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`;
+  const none = uz ? "Hali hech kim yo‘q — birinchi bo‘ling!" : "Nobody yet — be the first!";
+  return [
+    uz ? "🏆 Eng kuchlilar (blits reytingi)" : "🏆 Strongest players (blitz rating)",
+    ...(best.length ? best.map((p: any, i: number) => `${medal(i)} ${nameOf(p)} — ${p.ratings?.blitz ?? 1200}`) : [none]),
+    "",
+    uz ? "⭐ Haftalik liga (XP)" : "⭐ Weekly league (XP)",
+    ...(week.length ? week.map((p: any, i: number) => `${medal(i)} ${nameOf(p)} — ${p.week_xp} XP`) : [none]),
+  ].join("\n");
+}
 
 // Teacher-only: admin Telegram ids live in chess.meta ('admin_ids', comma-separated), not in code.
 async function adminIds(): Promise<Set<number>> {
@@ -122,22 +211,22 @@ async function studentsReport(chat: number) {
 async function onBotUpdate(update: any) {
   const msg = update?.message;
   if (!msg?.from || msg.chat?.type !== "private") return;
-  const from = msg.from, chat = msg.chat.id, uz = isUz(from);
+  const from = msg.from, chat = msg.chat.id, uz = isUz(from), uid = Number(from.id);
   const send = (text: string, reply_markup?: unknown) => tg("sendMessage", { chat_id: chat, text, reply_markup });
   await upsertPlayer(from).catch(() => {});
-  const [p] = await sql`update chess.players set bot_started_at = coalesce(bot_started_at, now()) where id = ${from.id} returning phone`;
+  const [p] = await sql`update chess.players set bot_started_at = coalesce(bot_started_at, now()) where id = ${uid} returning phone`;
+  const admin = (await adminIds()).has(uid);
+  const menu = (hasPhone = Boolean(p?.phone)) => menuKeyboard(uz, hasPhone, admin);
 
   if (msg.contact) {
-    if (Number(msg.contact.user_id) !== Number(from.id)) return send(say("notyours", uz), contactKeyboard(uz));
+    if (Number(msg.contact.user_id) !== uid) return send(say("notyours", uz), contactKeyboard(uz));
     const phone = String(msg.contact.phone_number ?? "").replace(/[^\d+]/g, "").slice(0, 20);
-    await sql`update chess.players set phone = ${phone}, contact_at = now() where id = ${from.id}`;
-    for (const admin of await adminIds()) {
-      if (admin !== Number(from.id)) {
-        await tg("sendMessage", { chat_id: admin, text: `🆕 ${nameOf(from)}${from.username ? ` @${from.username}` : ""}\n📱 +${phone.replace(/^\+/, "")}` }).catch(() => {});
-      }
+    await sql`update chess.players set phone = ${phone}, contact_at = now() where id = ${uid}`;
+    for (const a of await adminIds()) {
+      if (a !== uid) await tg("sendMessage", { chat_id: a, text: `🆕 ${nameOf(from)}${from.username ? ` @${from.username}` : ""}\n📱 +${phone.replace(/^\+/, "")}` }).catch(() => {});
     }
-    await send(say("thanks", uz), { remove_keyboard: true });
-    return send("👇", openButton(uz));
+    await send(say("thanks", uz), menu(true));
+    return send(say("play", uz), openButton(uz));
   }
 
   const text: string = String(msg.text ?? "").trim();
@@ -146,13 +235,14 @@ async function onBotUpdate(update: any) {
   if (cmd === "/start" && game) return send(say("invite", uz), openButton(uz, `${SITE}/?game=${game}`, "openGame"));
   if (cmd === "/start") {
     await send(say("welcome", uz), openButton(uz));
-    if (!p?.phone) await send(say("ask", uz), contactKeyboard(uz));
-    return;
+    return send(p?.phone ? say("menuHint", uz) : say("ask", uz), menu());
   }
-  if (cmd === "/play") return send(say("play", uz), openButton(uz));
+  if (cmd === "/play" || isBtn(text, "b_play")) return send(say("play", uz), openButton(uz));
+  if (cmd === "/stats" || isBtn(text, "b_stats")) return send(await statsText(uid, uz), menu());
+  if (cmd === "/top" || isBtn(text, "b_top")) return send(await topText(uz), menu());
   if (cmd === "/contact") return send(say("ask", uz), contactKeyboard(uz));
-  if (cmd === "/students" && (await adminIds()).has(Number(from.id))) return studentsReport(chat);
-  return send(say("help", uz), openButton(uz));
+  if ((cmd === "/students" || isBtn(text, "b_students")) && admin) return studentsReport(chat);
+  return send(say("help", uz), menu());
 }
 
 async function upsertPlayer(u: any) {
@@ -414,10 +504,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     if (body.action === "ping") return json(req, { ok: true, bot: botReady });
 
-    if (body.action === "login_webapp" || body.action === "login_widget") {
-      const v = body.action === "login_webapp"
-        ? await verifyWebApp(body.initData, TOKEN)
-        : { user: await verifyWidget(body.data, TOKEN), startParam: null };
+    if (body.action === "login_webapp") {
+      const v = await verifyWebApp(body.initData, TOKEN);
       if (!v?.user) return json(req, { error: "sign-in check failed" }, 401);
       const p = await upsertPlayer(v.user);
       const [pr] = await sql`select data from chess.progress where player_id = ${p.id}`;

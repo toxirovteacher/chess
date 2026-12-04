@@ -6,11 +6,15 @@
 @font-face { font-family: "Onest"; font-weight: 800; font-display: swap; src: url(../fonts/onest-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+02B0-02FF, U+2018-2019; }
 
 :root {
-  /* Dark, calm "club room" palette: charcoal surfaces, one green action colour. */
-  --purple: #81B64C; --purple-d: #6C9D3C; --teal: #B9C98F; --green: #81B64C; --pink: #E0685B; --amber: #E3A93B;
-  --bg: #262421; --card: #312E2B; --card-2: #3A3733; --ink: #F1F0EE; --muted: #A9A6A1; --line: #45413D;
-  --sq-light: #EBECD0; --sq-dark: #779556;
-  --radius: 12px; --shadow: 0 2px 0 rgba(0, 0, 0, .25);
+  /* EduNest "night glass": midnight navy surfaces, signal red for action, white ink, black depth.
+     --purple / --green keep their old names so existing rules pick up the new roles:
+     --purple = brand accent (red), --green = success (bright blue). */
+  --red: #E3263F; --red-d: #B5132C; --navy: #0A1033; --navy-2: #131D4F; --black: #04060E; --blue: #4C8DFF;
+  --purple: var(--red); --purple-d: var(--red-d); --teal: #A9BEFF; --green: var(--blue); --pink: #FF5C6E; --amber: #FFB547;
+  --bg: var(--navy); --card: rgba(255, 255, 255, .055); --card-2: rgba(255, 255, 255, .09); --ink: #F4F6FF; --muted: #A3ADD1; --line: rgba(255, 255, 255, .12);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, .10); --blur: blur(18px) saturate(150%);
+  --sq-light: #E9EDF8; --sq-dark: #4A5C9E;
+  --radius: 18px; --shadow: 0 10px 30px rgba(2, 4, 16, .35);
   color-scheme: dark;
   --tabs-h: 64px;
 }
@@ -154,11 +158,12 @@ textarea { width: 100%; font: .9rem/1.4 ui-monospace, monospace; border: 1px sol
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Board themes */
+body[data-board="edunest"] { --sq-light: #E9EDF8; --sq-dark: #4A5C9E; }
 body[data-board="green"] { --sq-light: #EEEED2; --sq-dark: #769656; }
 body[data-board="brown"] { --sq-light: #F0D9B5; --sq-dark: #B58863; }
 body[data-board="blue"] { --sq-light: #DEE3E6; --sq-dark: #7F9CB0; }
 .swatch::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.sw-purple::before { background: linear-gradient(135deg, #ECE6F7 50%, #9A7FD1 50%); }
+.sw-edunest::before { background: linear-gradient(135deg, #E9EDF8 50%, #4A5C9E 50%); }
 .sw-green::before { background: linear-gradient(135deg, #EEEED2 50%, #769656 50%); }
 .sw-brown::before { background: linear-gradient(135deg, #F0D9B5 50%, #B58863 50%); }
 .sw-blue::before { background: linear-gradient(135deg, #DEE3E6 50%, #7F9CB0 50%); }
@@ -266,3 +271,94 @@ p.good { color: var(--green); font-weight: 600; margin: 10px 0 0; }
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 0; }
 .quick .btn { background: var(--card); border-color: var(--line); color: var(--ink); font-weight: 700; min-height: 52px; box-shadow: var(--shadow); }
 .pulse .rank { margin: 2px 0; }
+
+
+/* ============ EduNest night glass ============ */
+/* Glow behind everything, fixed so the glass has something to frost. */
+body { background: var(--black); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 8% -8%, rgba(227, 38, 63, .30), transparent 62%),
+    radial-gradient(800px 640px at 105% 105%, rgba(76, 141, 255, .26), transparent 60%),
+    linear-gradient(180deg, #0D1442 0%, var(--navy) 45%, #060A22 100%); }
+
+/* One glass recipe for every surface. */
+.top, .tabs, .panel, .card, .hero, .level, .side, .way, .pulse, .lang, .chip, .btn, .quick .btn,
+.clock, .coach, .rush-bar div, .search, .invite, .result, .mv, .rank, .pill, .gate-card, .game-card, .play-hero, .toast {
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.top, .tabs, .panel, .card, .hero, .level, .side, .way, .pulse, .lang, .chip, .btn, .quick .btn, .clock, .coach,
+.rush-bar div, .search, .invite, .result, .mv, .rank, .pill, .gate-card {
+  background-color: var(--card); border: 1px solid var(--line); box-shadow: var(--glass-hi), var(--shadow);
+}
+.top { border-width: 0 0 1px; box-shadow: none; background-color: rgba(10, 16, 51, .55); }
+.tabs { border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(2, 4, 16, .35); background-color: rgba(10, 16, 51, .62); }
+.tabs a[aria-current] { color: #fff; }
+.tabs a[aria-current] svg { stroke: var(--red); }
+.hero, .card { background-image: none; border-top: 1px solid var(--line); }
+.lang, .chip, .btn, .rank, .pill { box-shadow: var(--glass-hi); }
+.movelist li:nth-child(odd), .num, .piece, .rush-bar div { background-color: rgba(255, 255, 255, .06); }
+.piece { color: #fff; }
+.lessons a.current { border-color: var(--red); background: rgba(227, 38, 63, .12); }
+
+/* Signal red for the one thing to press. */
+.btn.primary, .btn.huge, .chip[aria-pressed] {
+  background: linear-gradient(180deg, #F43C55 0%, var(--red) 55%, var(--red-d) 100%); border-color: rgba(255, 255, 255, .22); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 22px rgba(227, 38, 63, .35); text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.btn.primary:hover, .btn.huge:hover { background: linear-gradient(180deg, #FF4E66, #E8304A 55%, #BE1830); }
+.btn.primary:active, .btn.huge:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 4px 12px rgba(227, 38, 63, .3); }
+.btn.danger { color: var(--pink); }
+
+/* The hero: a slab of red glass with the knight. */
+.play-hero { position: relative; overflow: hidden; border: 1px solid rgba(255, 255, 255, .22); color: #fff;
+  background: linear-gradient(135deg, rgba(244, 60, 85, .92), rgba(181, 19, 44, .88) 60%, rgba(60, 8, 22, .9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 18px 40px rgba(227, 38, 63, .30); border-radius: 22px; }
+.play-hero::after { content: ""; position: absolute; inset: 0 0 55% 0; background: linear-gradient(180deg, rgba(255, 255, 255, .18), transparent); pointer-events: none; }
+.play-icon { background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .25); }
+
+/* Mini-game tiles: red, royal navy, black and steel blue glass. */
+.game-card { border: 1px solid rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), var(--shadow); }
+.c-amber { background: linear-gradient(160deg, rgba(214, 30, 58, .9), rgba(110, 10, 28, .9)); }
+.c-teal { background: linear-gradient(160deg, rgba(43, 66, 170, .9), rgba(18, 29, 82, .92)); }
+.c-pink { background: linear-gradient(160deg, rgba(40, 44, 64, .92), rgba(4, 6, 14, .95)); }
+.c-green { background: linear-gradient(160deg, rgba(76, 141, 255, .85), rgba(22, 38, 107, .92)); }
+.game-card .stars { color: #fff; opacity: .9; }
+
+.avatar { background: linear-gradient(160deg, var(--red), var(--red-d)); }
+.clock.running { background: #fff; color: var(--black); }
+.clock.low { background: var(--red); color: #fff; }
+.coach { border: 1px solid rgba(255, 181, 71, .55); }
+.toast { background: rgba(10, 16, 51, .8); border: 1px solid var(--line); }
+.task .tick { border-color: var(--blue); }
+.pulse b { color: #fff; }
+.leaders li.me { color: #fff; } .leaders li.me b { color: var(--red); }
+.rank-king { border-color: var(--amber); color: var(--amber); }
+.rank-rook, .rank-queen { border-color: #8EA6FF; }
+.spin { border-color: rgba(255, 255, 255, .12); border-top-color: var(--red); }
+:focus-visible { outline-color: #fff; }
+
+/* The board sits on a dark frame so it reads clearly over the glow. */
+.board-wrap .board, #board { border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 16px 40px rgba(2, 4, 16, .55); }
+
+/* Weak phones and people who prefer no transparency: solid panels, no blur (keeps it fast). */
+body.lite *, body.lite *::before, body.lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.lite { --card: #151F55; --card-2: #1B2766; }
+body.lite .top, body.lite .tabs { background-color: #0C1440; }
+@media (prefers-reduced-transparency: reduce) {
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  :root { --card: #151F55; --card-2: #1B2766; }
+}
+
+/* Inside Telegram: keep clear of the notch and Telegram's own header controls. */
+body.in-telegram .top { padding-top: calc(10px + var(--tg-content-safe-area-inset-top, 0px)); }
+body.in-telegram .tabs { padding-bottom: max(env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
+
+/* Page shown outside Telegram. */
+body.gate-mode { min-height: 100vh; }
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.gate-card { max-width: 420px; width: 100%; text-align: center; padding: 36px 26px; border-radius: 26px; display: grid; gap: 14px; justify-items: center; }
+.gate-card img { filter: drop-shadow(0 12px 30px rgba(227, 38, 63, .35)); }
+.gate-card h1 { margin: 4px 0 0; font-size: 2rem; letter-spacing: -.02em; }
+.gate-card p { margin: 0; color: var(--muted); }
+.gate-card .btn { width: 100%; }
+.loader.small { padding: 18px 0; }

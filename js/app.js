@@ -1,3 +1,4 @@
+import { gatePage, inTelegram } from "./signin.js";
 // Router and shell. Each page is a module exporting render(root, params) -> optional cleanup().
 import { t, setLang, getLang, onLang } from "./i18n.js";
 import { load, update } from "./store.js";
@@ -96,16 +97,34 @@ function loadTelegram() {
     document.body.classList.add("in-telegram");
     tg.ready();
     tg.expand();
-    try { tg.setHeaderColor("#262421"); tg.setBackgroundColor("#262421"); } catch { /* older Telegram */ }
+    // Dragging a piece downwards must not close the app.
+    try { if (tg.isVersionAtLeast?.("7.7")) tg.disableVerticalSwipes(); } catch { /* older Telegram */ }
+    try { tg.setHeaderColor("#0B1230"); tg.setBackgroundColor("#0B1230"); tg.setBottomBarColor?.("#0B1230"); } catch { /* older Telegram */ }
     tg.BackButton.onClick(() => { location.hash = "#/home"; });
   });
 }
 
+// Frosted glass is costly on weak phones; Telegram tags low-end Android devices with "LOW" in the user agent.
+function pickPerformanceMode() {
+  const n = navigator, ua = n.userAgent || "";
+  const weak = /\bLOW\)?\s*$/.test(ua) || (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4);
+  if (weak) document.body.classList.add("lite");
+}
+
 export async function start() {
+  pickPerformanceMode();
   applySettings();
   wakeServer();
   // Never let a slow Telegram script keep students staring at a blank page.
-  await Promise.race([loadTelegram(), new Promise((r) => setTimeout(r, 2500))]);
+  await Promise.race([loadTelegram(), new Promise((r) => setTimeout(r, 4000))]);
+  // EduNest Chess lives inside Telegram only. In a normal browser, show one "Open in Telegram" page.
+  // (localhost keeps the full app so it can be tested.)
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]gate\b/.test(location.search);
+  if (!inTelegram() && !/tgWebApp/.test(location.hash + location.search) && !local) {
+    const saved0 = load().lang;
+    setLang(saved0 || (/^uz\b/i.test(navigator.language) || !/^en\b/i.test(navigator.language) ? "uz" : "en"));
+    return gatePage();
+  }
   // Signed-in automatically inside Telegram; on the web, refresh the saved account quietly.
   const initData = globalThis.Telegram?.WebApp?.initData;
   const auth = initData ? loginWebApp(initData).catch(() => null) : signedIn() ? refreshMe().catch(() => null) : null;

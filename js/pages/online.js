@@ -101,12 +101,14 @@ export async function render(root) {
       const share = `https://t.me/share/url?url=${encodeURIComponent(r.tg)}&text=${encodeURIComponent("♟ EduNest Chess")}`;
       box.hidden = false;
       box.innerHTML = `<p>${esc(t("on_friend_text"))}</p>
-        <input class="link" readonly value="${esc(r.web)}" aria-label="link">
-        <div class="row wrap"><a class="btn primary" href="${esc(share)}" target="_blank" rel="noopener">✈ ${esc(t("on_share"))}</a>
+        <input class="link" readonly value="${esc(r.tg)}" aria-label="link">
+        <div class="row wrap"><a class="btn primary" id="share" href="${esc(share)}" target="_blank" rel="noopener">✈ ${esc(t("on_share"))}</a>
         <button class="btn" id="copy">${esc(t("on_copy"))}</button></div>
         <p class="status"><span class="spinner" aria-hidden="true"></span> ${esc(t("on_waiting_friend"))}</p>`;
+      const tgApp = globalThis.Telegram?.WebApp;
+      if (tgApp?.openTelegramLink) box.querySelector("#share").onclick = (e) => { e.preventDefault(); tgApp.openTelegramLink(share); };
       box.querySelector("#copy").onclick = async () => {
-        try { await navigator.clipboard.writeText(r.web); } catch { box.querySelector(".link").select(); }
+        try { await navigator.clipboard.writeText(r.tg); } catch { box.querySelector(".link").select(); }
         box.querySelector("#copy").textContent = t("on_copied");
       };
       const id = setInterval(async () => {

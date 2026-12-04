@@ -41,7 +41,7 @@ export async function api(action, body = {}) {
 
 // Combine progress from this device and from the account, keeping the best of both.
 export function mergeProgress(local, remote) {
-  if (!remote || remote.v !== 1) return local;
+  if (!remote || (remote.v !== 1 && remote.v !== 2)) return local;
   const out = structuredClone(local);
   for (const [id, stars] of Object.entries(remote.lessons || {})) out.lessons[id] = Math.max(out.lessons[id] || 0, stars);
   const rp = remote.puzzle || {};
@@ -68,7 +68,6 @@ async function afterLogin(res) {
 }
 
 export const loginWebApp = (initData) => api("login_webapp", { initData }).then(afterLogin);
-export const loginWidget = (data) => api("login_widget", { data }).then(afterLogin);
 
 export async function refreshMe() {
   if (!signedIn()) return null;

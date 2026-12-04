@@ -21,8 +21,7 @@ export async function render(root) {
     </div>
     <section class="panel" id="account">
       <h2>${esc(t("pr_account"))}</h2>
-      ${signedIn() ? `<p>${esc(t("pr_signed_as", { name: me().name }))}</p><p class="muted">${esc(t("pr_synced"))}</p>
-        <button class="btn" id="signout">${esc(t("pr_signout"))}</button>` : `<div id="signin"></div>`}
+      ${signedIn() ? `<p>${esc(t("pr_signed_as", { name: me().name }))}</p><p class="muted">${esc(t("pr_synced"))}</p>` : `<div id="signin"></div>`}
     </section>
     <section class="panel">
       <h2>${esc(t("pr_language"))}</h2>
@@ -54,7 +53,6 @@ export async function render(root) {
 
   const si = root.querySelector("#signin");
   if (si) signInBlock(si, () => render(root));
-  root.querySelector("#signout")?.addEventListener("click", () => { signOut(); render(root); });
   root.querySelector("#look").onclick = (e) => {
     const b = e.target.closest("[data-set]");
     if (!b) return;
