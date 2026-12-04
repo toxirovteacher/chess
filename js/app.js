@@ -64,16 +64,21 @@ async function route() {
   cleanup = null;
   markTab();
   const root = $("#view");
-  root.innerHTML = loader();
+  // Start each page at the top straight away, and only show the spinner if a page is genuinely slow,
+  // so quick page changes don't flash.
+  window.scrollTo(0, 0);
   root.className = `view view-${name}`;
+  const slow = setTimeout(() => { root.innerHTML = loader(); }, 180);
   try {
     const mod = await ROUTES[name]();
+    root.innerHTML = "";
+    clearTimeout(slow);
     cleanup = await mod.render(root, params);
   } finally {
+    clearTimeout(slow);
     document.getElementById("boot")?.remove();
   }
   root.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
 }
 
 // Apply saved look and sound settings.

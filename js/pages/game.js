@@ -64,11 +64,11 @@ export async function render(root, [key]) {
         <div class="pbar" id="bottom"></div>
       </div>
       <aside class="side">
-        <p class="kicker" id="kind"></p>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-        <ol class="movelist" id="moves"></ol>
-        <div class="row wrap"><button class="btn danger" id="resign"></button></div>
         <div id="result" class="result" hidden></div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="row wrap"><button class="btn danger" id="resign"></button></div>
+        <p class="kicker" id="kind"></p>
+        <ol class="movelist strip" id="moves"></ol>
       </aside>
     </div>`;
   const $ = (s) => root.querySelector(s);
@@ -101,7 +101,7 @@ export async function render(root, [key]) {
     let html = "";
     for (let i = 0; i < san.length; i += 2) html += `<li><span>${san[i]}</span><span>${san[i + 1] || ""}</span></li>`;
     $("#moves").innerHTML = html;
-    $("#moves").scrollTop = 1e6;
+    $("#moves").scrollTop = 1e6; $("#moves").scrollLeft = 1e6;
     return g;
   }
 
@@ -146,6 +146,7 @@ export async function render(root, [key]) {
     const delta = color === "w" ? state.white_delta : state.black_delta;
     if (color && state.reason !== "abort") { addXP(win ? 30 : 15); markDaily("game"); }
     box.hidden = false;
+    requestAnimationFrame(() => box.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     box.innerHTML = `<h2>${esc(t(key))}</h2><p class="muted">${esc(state.reason === "abort" ? "" : t("why_" + state.reason))}</p>
       ${delta != null ? `<p class="delta ${delta >= 0 ? "up" : "down"}">${esc(t("g_rating_change", { d: (delta >= 0 ? "+" : "") + delta }))}</p>` : ""}
       <div class="row wrap"><a class="btn primary" href="#/online">${esc(t("g_new"))}</a>

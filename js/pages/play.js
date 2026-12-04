@@ -30,12 +30,14 @@ export async function render(root) {
   let level = +(localStorage.getItem(LEVEL_KEY) || 3);
   let you = "w", playing = false, thinking = false, alive = true, ended = false;
 
+  root.classList.add("setup");
   root.innerHTML = `
     <div class="split">
       <div class="board-wrap"><div id="board" class="board"></div></div>
       <aside class="side">
-        <h1>${esc(t("play_title"))}</h1>
         <div id="setup">
+          <h1>${esc(t("play_title"))}</h1>
+          <button class="btn primary huge wide" id="startgame">▶ ${esc(t("play_start"))}</button>
           <p class="field">${esc(t("play_mode"))}</p>
           <div class="chips" id="modes">
             <button class="chip" data-m="cpu">${esc(t("play_vs_computer"))}</button>
@@ -57,7 +59,6 @@ export async function render(root) {
           </div>
           <p class="muted small">${esc(t("coach_sub"))}</p>
           </div>
-          <button class="btn primary big" id="startgame">${esc(t("play_start"))}</button>
         </div>
         <div id="ingame" hidden>
           <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -131,7 +132,7 @@ export async function render(root) {
     g.setHeader("Result", result);
     g.setHeader("Date", new Date().toISOString().slice(0, 10).replace(/-/g, "."));
     update((s) => { s.games.push({ pgn: g.pgn(), result, you, level, date: Date.now() }); });
-    $("#result").hidden = false;
+    $("#result").hidden = false; requestAnimationFrame(() => $("#result").scrollIntoView({ behavior: "smooth", block: "nearest" }));
     $("#result").innerHTML = `<h2>${esc(t(resultKey))}</h2><p class="muted">${esc(t(reasonKey))}</p>
       <div class="row"><a class="btn primary" href="#/review/last">${esc(t("play_review"))}</a>
       <button class="btn" id="again">${esc(t("play_new"))}</button></div>`;
@@ -145,7 +146,7 @@ export async function render(root) {
     if (mode === "friend") {
       const winner = g.turn() === "w" ? "pz_black" : "pz_white";
       playing = false; ended = true; sounds.end(); setStatus("");
-      $("#result").hidden = false;
+      $("#result").hidden = false; requestAnimationFrame(() => $("#result").scrollIntoView({ behavior: "smooth", block: "nearest" }));
       $("#result").innerHTML = `<h2>${esc(why === "why_checkmate" ? `${t(winner)} ✓` : t("res_draw"))}</h2><p class="muted">${esc(t(why))}</p>
         <div class="row"><button class="btn primary" id="again">${esc(t("play_new"))}</button></div>`;
       $("#again").onclick = showSetup;
@@ -211,6 +212,8 @@ export async function render(root) {
     you = mode === "friend" ? "w" : colorPick === "r" ? (Math.random() < 0.5 ? "w" : "b") : colorPick;
     playing = true; ended = false; evalYou = null; hush();
     $("#setup").hidden = true; $("#ingame").hidden = false; $("#result").hidden = true;
+    root.classList.remove("setup"); root.classList.add("playing");
+    window.scrollTo(0, 0);
     await board.orient(you);
     await board.set("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", null, false);
     board.game.reset();
@@ -222,7 +225,11 @@ export async function render(root) {
     if (coachOn()) evalYou = 0;
     if (you === "b") await computerMove(); else setStatus("play_your_turn");
   }
-  function showSetup() { playing = false; $("#setup").hidden = false; $("#ingame").hidden = true; }
+  function showSetup() {
+    playing = false; $("#setup").hidden = false; $("#ingame").hidden = true;
+    root.classList.add("setup"); root.classList.remove("playing");
+    window.scrollTo(0, 0);
+  }
 
   $("#startgame").onclick = newGame;
   $("#flip").onclick = () => board.flip();

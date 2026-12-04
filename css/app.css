@@ -282,17 +282,12 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
     radial-gradient(800px 640px at 105% 105%, rgba(76, 141, 255, .26), transparent 60%),
     linear-gradient(180deg, #0D1442 0%, var(--navy) 45%, #060A22 100%); }
 
-/* One glass recipe for every surface. */
-.top, .tabs, .panel, .card, .hero, .level, .side, .way, .pulse, .lang, .chip, .btn, .quick .btn,
-.clock, .coach, .rush-bar div, .search, .invite, .result, .mv, .rank, .pill, .gate-card, .game-card, .play-hero, .toast {
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-}
 .top, .tabs, .panel, .card, .hero, .level, .side, .way, .pulse, .lang, .chip, .btn, .quick .btn, .clock, .coach,
 .rush-bar div, .search, .invite, .result, .mv, .rank, .pill, .gate-card {
   background-color: var(--card); border: 1px solid var(--line); box-shadow: var(--glass-hi), var(--shadow);
 }
-.top { border-width: 0 0 1px; box-shadow: none; background-color: rgba(10, 16, 51, .55); }
-.tabs { border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(2, 4, 16, .35); background-color: rgba(10, 16, 51, .62); }
+.top { border-width: 0 0 1px; box-shadow: none; background-color: rgba(10, 16, 51, .94); }
+.tabs { border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(2, 4, 16, .35); background-color: rgba(10, 16, 51, .96); }
 .tabs a[aria-current] { color: #fff; }
 .tabs a[aria-current] svg { stroke: var(--red); }
 .hero, .card { background-image: none; border-top: 1px solid var(--line); }
@@ -362,3 +357,34 @@ body.gate-mode { min-height: 100vh; }
 .gate-card p { margin: 0; color: var(--muted); }
 .gate-card .btn { width: 100%; }
 .loader.small { padding: 18px 0; }
+
+
+/* ============ Feels like an app ============ */
+/* Glass without real blur: a lit edge and a soft sheen, cheap to draw on any phone. */
+.panel, .side, .card, .level, .way, .pulse, .hero, .gate-card {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02) 40%, rgba(255, 255, 255, 0));
+}
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body { overscroll-behavior-y: none; }
+a, button, .chip, .btn, input[type=range] { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.btn:active, .chip:active, .tabs a:active, .game-card:active, .play-hero:active { transform: scale(.97); }
+.btn, .chip, .game-card, .play-hero { transition: transform .08s ease-out; }
+.btn.wide { width: 100%; margin: 6px 0 14px; }
+
+/* Play the computer: the Start button comes first; on phones the board appears once the game starts. */
+@media (max-width: 899px) {
+  .view-play.setup .board-wrap { display: none; }
+}
+/* During a game the board, both players and the buttons fit on one phone screen. */
+.view-game .board, .view-play.playing .board { max-width: min(620px, calc(100dvh - 300px)); }
+.view-game .side, .view-play.playing .side { padding: 14px 16px; }
+.view-game .side .status:empty, .side .kicker:empty { display: none; }
+.view-game .side .status { margin: 0 0 8px; }
+.view-game .result { margin: 0 0 12px; }
+
+/* Moves as one compact, scrollable line instead of a tall table. */
+.movelist.strip { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; max-height: none; padding: 4px 0; margin: 8px 0 0; list-style: none;
+  scrollbar-width: none; }
+.movelist.strip::-webkit-scrollbar { display: none; }
+.movelist.strip li { flex: none; display: flex; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: .9rem; }
+.movelist.strip li:nth-child(odd) { background: rgba(255, 255, 255, .06); }
