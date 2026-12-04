@@ -96,6 +96,29 @@ const openButton = (uz: boolean, url = SITE, key: keyof typeof TXT = "open") =>
 const contactKeyboard = (uz: boolean) =>
   ({ keyboard: [[{ text: say("share", uz), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
 
+// Teacher-only: admin Telegram ids live in chess.meta ('admin_ids', comma-separated), not in code.
+async function adminIds(): Promise<Set<number>> {
+  const [row] = await sql`select value from chess.meta where key = 'admin_ids'`;
+  return new Set(String(row?.value ?? "").split(",").map((x) => Number(x.trim())).filter(Boolean));
+}
+const nameOf = (p: any) => [p.first_name, p.last_name].filter(Boolean).join(" ") || "—";
+
+async function studentsReport(chat: number) {
+  const rows = await sql`select first_name, last_name, username, phone, games_played, ratings, created_at
+    from chess.players order by created_at desc limit 500`;
+  const withPhone = rows.filter((r: any) => r.phone).length;
+  const lines = rows.map((r: any, i: number) =>
+    `${i + 1}. ${nameOf(r)}${r.username ? ` @${r.username}` : ""}\n   📱 ${r.phone ? "+" + String(r.phone).replace(/^\+/, "") : "—"} · ♟ ${r.games_played} · ⚡ ${r.ratings?.blitz ?? 1200}`);
+  const head = `👥 Students: ${rows.length}\n📱 With phone: ${withPhone}\n`;
+  // Telegram messages are limited to 4096 characters, so send the list in parts.
+  let part = head;
+  for (const l of lines) {
+    if ((part + "\n" + l).length > 3800) { await tg("sendMessage", { chat_id: chat, text: part }); part = ""; }
+    part += "\n" + l;
+  }
+  await tg("sendMessage", { chat_id: chat, text: part || head });
+}
+
 async function onBotUpdate(update: any) {
   const msg = update?.message;
   if (!msg?.from || msg.chat?.type !== "private") return;
@@ -108,6 +131,11 @@ async function onBotUpdate(update: any) {
     if (Number(msg.contact.user_id) !== Number(from.id)) return send(say("notyours", uz), contactKeyboard(uz));
     const phone = String(msg.contact.phone_number ?? "").replace(/[^\d+]/g, "").slice(0, 20);
     await sql`update chess.players set phone = ${phone}, contact_at = now() where id = ${from.id}`;
+    for (const admin of await adminIds()) {
+      if (admin !== Number(from.id)) {
+        await tg("sendMessage", { chat_id: admin, text: `🆕 ${nameOf(from)}${from.username ? ` @${from.username}` : ""}\n📱 +${phone.replace(/^\+/, "")}` }).catch(() => {});
+      }
+    }
     await send(say("thanks", uz), { remove_keyboard: true });
     return send("👇", openButton(uz));
   }
@@ -123,6 +151,7 @@ async function onBotUpdate(update: any) {
   }
   if (cmd === "/play") return send(say("play", uz), openButton(uz));
   if (cmd === "/contact") return send(say("ask", uz), contactKeyboard(uz));
+  if (cmd === "/students" && (await adminIds()).has(Number(from.id))) return studentsReport(chat);
   return send(say("help", uz), openButton(uz));
 }
 
