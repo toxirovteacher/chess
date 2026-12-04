@@ -103,3 +103,14 @@ test("account progress merges with device progress, keeping the best", async () 
   assert.equal(m.rush.best, 5);
   assert.equal(mergeProgress(local, null), local);
 });
+
+test("mergeProgress keeps the newer week, streak and best mini-game stars", async () => {
+  const { mergeProgress } = await import("../js/net.js");
+  const { defaults } = await import("../js/store.js");
+  const local = defaults();
+  local.xp = 50; local.xpWeek = { week: "2026-W49", xp: 50 }; local.streak = { days: 2, last: "2026-12-03" }; local.mini = { hunt: 1 };
+  const remote = { ...defaults(), xp: 80, xpWeek: { week: "2026-W49", xp: 80 }, streak: { days: 3, last: "2026-12-04" }, mini: { hunt: 3, stop: 2 } };
+  const out = mergeProgress(local, remote);
+  assert.equal(out.xp, 80); assert.deepEqual(out.xpWeek, { week: "2026-W49", xp: 80 });
+  assert.deepEqual(out.streak, { days: 3, last: "2026-12-04" }); assert.deepEqual(out.mini, { hunt: 3, stop: 2 });
+});

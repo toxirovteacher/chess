@@ -50,6 +50,12 @@ export function mergeProgress(local, remote) {
   const seen = new Set(out.games.map((g) => g.date));
   out.games = [...out.games, ...(remote.games || []).filter((g) => !seen.has(g.date))].sort((a, b) => a.date - b.date).slice(-50);
   out.rush = { best: Math.max(out.rush?.best || 0, remote.rush?.best || 0) };
+  out.xp = Math.max(out.xp || 0, remote.xp || 0);
+  const rw = remote.xpWeek;
+  if (rw?.week && (rw.week > out.xpWeek.week || (rw.week === out.xpWeek.week && rw.xp > out.xpWeek.xp))) out.xpWeek = { week: rw.week, xp: rw.xp };
+  const rs = remote.streak;
+  if (rs?.last && (rs.last > out.streak.last || (rs.last === out.streak.last && rs.days > out.streak.days))) out.streak = { days: rs.days, last: rs.last };
+  for (const [k, v] of Object.entries(remote.mini || {})) if (typeof v === "number") out.mini[k] = Math.max(out.mini[k] || 0, v);
   return out;
 }
 
@@ -79,3 +85,6 @@ function pushSoon(state, delay = 2000) {
   timer = setTimeout(() => api("sync", { data: state }).catch(() => {}), delay);
 }
 onSaved((state) => pushSoon(state));
+
+/** This week's league table (top players by XP this week). */
+export const league = (week) => api("league", { week });

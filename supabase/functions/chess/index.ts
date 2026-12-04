@@ -292,6 +292,16 @@ const actions: Record<string, (uid: number, b: any) => Promise<unknown>> = {
     return { cat, players: rows.map(playerView) };
   },
 
+  async league(uid, b) {
+    const week = /^\d{4}-W\d{2}$/.test(String(b.week)) ? String(b.week) : "";
+    const rows = await sql`select * from (
+        select p.*, case when pr.data->'xpWeek'->>'xp' ~ '^[0-9]{1,7}$' then (pr.data->'xpWeek'->>'xp')::int else 0 end as week_xp
+        from chess.progress pr join chess.players p on p.id = pr.player_id
+        where pr.data->'xpWeek'->>'week' = ${week}) t
+      where week_xp > 0 order by week_xp desc limit 30`;
+    return { week, players: rows.map((r) => ({ ...playerView(r), xp: Number(r.week_xp), you: Number(r.id) === uid })) };
+  },
+
   async history(uid) {
     const rows = await sql`select * from chess.games where status = 'finished' and (white = ${uid} or black = ${uid}) order by updated_at desc limit 20`;
     return { games: await Promise.all(rows.map(gameView)) };
