@@ -1,5 +1,6 @@
 import { t, getLang, setLang } from "../i18n.js";
-import { load, update, save, defaults } from "../store.js";
+import { load, update, save, defaults, BOARDS, PIECES } from "../store.js";
+import { applySettings } from "../app.js";
 import { lessons, esc } from "../data.js";
 
 export async function render(root) {
@@ -24,6 +25,14 @@ export async function render(root) {
         <button class="chip" data-l="uz" ${getLang() === "uz" ? "aria-pressed" : ""}>O‘zbekcha</button>
       </div>
     </section>
+    <section class="panel" id="look">
+      <h2>${esc(t("pr_board"))}</h2>
+      <div class="chips">${BOARDS.map((b) => `<button class="chip swatch sw-${b}" data-set="board" data-v="${b}" ${s.settings.board === b ? "aria-pressed" : ""}>${esc(t("board_" + b))}</button>`).join("")}</div>
+      <h2>${esc(t("pr_pieces"))}</h2>
+      <div class="chips">${PIECES.map((p) => `<button class="chip" data-set="pieces" data-v="${p}" ${s.settings.pieces === p ? "aria-pressed" : ""}>${esc(t("pieces_" + p))}</button>`).join("")}</div>
+      <h2>${esc(t("pr_sound"))}</h2>
+      <div class="chips">${["on", "off"].map((v) => `<button class="chip" data-set="sound" data-v="${v}" ${(s.settings.sound ? "on" : "off") === v ? "aria-pressed" : ""}>${esc(t(v))}</button>`).join("")}</div>
+    </section>
     <section class="panel">
       <h2>${esc(t("pr_history"))}</h2>
       ${games.length ? `<ul class="history">${games.map((g) => `
@@ -37,6 +46,13 @@ export async function render(root) {
     </section>
     <button class="btn danger" id="reset">${esc(t("pr_reset"))}</button>`;
 
+  root.querySelector("#look").onclick = (e) => {
+    const b = e.target.closest("[data-set]");
+    if (!b) return;
+    update((st) => { st.settings[b.dataset.set] = b.dataset.set === "sound" ? b.dataset.v === "on" : b.dataset.v; });
+    applySettings();
+    b.parentElement.querySelectorAll("[data-set]").forEach((x) => x.toggleAttribute("aria-pressed", x === b));
+  };
   root.querySelector(".chips").onclick = (e) => {
     const l = e.target.dataset?.l;
     if (!l) return;

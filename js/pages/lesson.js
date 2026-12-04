@@ -15,7 +15,7 @@ export async function render(root, [id]) {
     <div class="split">
       <div class="board-wrap"><div id="board" class="board"></div></div>
       <aside class="side">
-        <p class="kicker"><a href="#/learn">${esc(t("level", { n: 1 }))} · ${esc(t("lv_1"))}</a></p>
+        <p class="kicker"><a href="#/learn">${esc(t("level", { n: lesson.level }))} · ${esc(t("lv_" + lesson.level))}</a></p>
         <h1 id="ltitle"></h1>
         <p class="muted" id="lstep"></p>
         <div class="dots" id="dots"></div>

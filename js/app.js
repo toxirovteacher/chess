@@ -1,12 +1,14 @@
 // Router and shell. Each page is a module exporting render(root, params) -> optional cleanup().
 import { t, setLang, getLang, onLang } from "./i18n.js";
 import { load, update } from "./store.js";
+import { setMuted } from "./sound.js";
 
 const ROUTES = {
   home: () => import("./pages/home.js"),
   learn: () => import("./pages/learn.js"),
   lesson: () => import("./pages/lesson.js"),
   puzzles: () => import("./pages/puzzles.js"),
+  rush: () => import("./pages/rush.js"),
   play: () => import("./pages/play.js"),
   review: () => import("./pages/review.js"),
   profile: () => import("./pages/profile.js"),
@@ -41,7 +43,9 @@ function shell() {
 
 function markTab() {
   const { name } = parse();
-  const tab = name === "lesson" ? "learn" : name;
+  const tab = name === "lesson" ? "learn" : name === "rush" ? "puzzles" : name;
+  const tg = globalThis.Telegram?.WebApp;
+  if (tg?.BackButton) name === "home" ? tg.BackButton.hide() : tg.BackButton.show();
   document.querySelectorAll("#tabs a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === tab));
 }
 
@@ -59,7 +63,35 @@ async function route() {
   window.scrollTo(0, 0);
 }
 
-export function start() {
+// Apply saved look and sound settings.
+export function applySettings() {
+  const st = load().settings;
+  document.body.dataset.board = st.board;
+  setMuted(!st.sound);
+}
+
+// Inside Telegram the site opens with #tgWebAppData=...; load Telegram's script before routing.
+function loadTelegram() {
+  if (!/tgWebApp/.test(location.hash + location.search)) return Promise.resolve();
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://telegram.org/js/telegram-web-app.js";
+    s.onload = s.onerror = () => resolve();
+    document.head.appendChild(s);
+  }).then(() => {
+    const tg = globalThis.Telegram?.WebApp;
+    if (!tg) return;
+    document.body.classList.add("in-telegram");
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor("#7B3FE4"); tg.setBackgroundColor("#F5F3FA"); } catch { /* older Telegram */ }
+    tg.BackButton.onClick(() => { location.hash = "#/home"; });
+  });
+}
+
+export async function start() {
+  applySettings();
+  await loadTelegram();
   const saved = load().lang;
   const tg = globalThis.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
   const guess = saved || (tg === "uz" || /^uz\b/i.test(navigator.language) ? "uz" : "en");

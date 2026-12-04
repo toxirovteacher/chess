@@ -16,7 +16,7 @@ export async function render(root, [startId]) {
     <div class="split">
       <div class="board-wrap"><div id="board" class="board"></div></div>
       <aside class="side">
-        <h1>${esc(t("pz_title"))}</h1>
+        <div class="title-row"><h1>${esc(t("pz_title"))}</h1><a class="btn small-btn" href="#/rush">⚡ ${esc(t("rush_title"))}</a></div>
         <div class="rating-box"><span>${esc(t("pz_your_rating"))}</span><b id="rating"></b><em id="delta"></em></div>
         <div class="chips" id="chips">${THEMES.map((k) => `<button class="chip" data-k="${k}">${esc(t("pz_theme_" + k))}</button>`).join("")}</div>
         <p class="lesson-text" id="task"></p>

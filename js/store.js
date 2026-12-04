@@ -1,5 +1,7 @@
 // Progress kept on this device under one localStorage key.
 export const KEY = "edunest-chess-v1";
+export const BOARDS = ["purple", "green", "brown", "blue"];
+export const PIECES = ["standard", "staunty"];
 
 export function defaults() {
   return {
@@ -8,6 +10,8 @@ export function defaults() {
     puzzle: { rating: 1200, solved: [], streak: 0, best: 0 },
     lessons: {},
     games: [],
+    settings: { board: "purple", pieces: "standard", sound: true },
+    rush: { best: 0 },
   };
 }
 
@@ -25,6 +29,12 @@ function merge(base, data) {
     },
     lessons: data.lessons && typeof data.lessons === "object" ? data.lessons : {},
     games: Array.isArray(data.games) ? data.games.slice(-50) : [],
+    settings: {
+      board: BOARDS.includes(data.settings?.board) ? data.settings.board : base.settings.board,
+      pieces: PIECES.includes(data.settings?.pieces) ? data.settings.pieces : base.settings.pieces,
+      sound: data.settings?.sound !== false,
+    },
+    rush: { best: Number.isFinite(data.rush?.best) ? data.rush.best : 0 },
   };
 }
 

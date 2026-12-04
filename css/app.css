@@ -149,3 +149,28 @@ textarea { width: 100%; font: .9rem/1.4 ui-monospace, monospace; border: 1px sol
 .cm-chessboard .markers .marker.marker-square { fill: #F5D547; opacity: .55; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Board themes */
+body[data-board="green"] { --sq-light: #EEEED2; --sq-dark: #769656; }
+body[data-board="brown"] { --sq-light: #F0D9B5; --sq-dark: #B58863; }
+body[data-board="blue"] { --sq-light: #DEE3E6; --sq-dark: #7F9CB0; }
+.swatch::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.sw-purple::before { background: linear-gradient(135deg, #ECE6F7 50%, #9A7FD1 50%); }
+.sw-green::before { background: linear-gradient(135deg, #EEEED2 50%, #769656 50%); }
+.sw-brown::before { background: linear-gradient(135deg, #F0D9B5 50%, #B58863 50%); }
+.sw-blue::before { background: linear-gradient(135deg, #DEE3E6 50%, #7F9CB0 50%); }
+#look h2 { margin-top: 12px; }
+
+/* Puzzle Rush */
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.small-btn { min-height: 38px; padding: 0 12px; font-size: .85rem; }
+.rush-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0; }
+.rush-bar div { background: var(--bg); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.rush-bar span { font-size: .8rem; color: var(--muted); }
+.rush-bar b { font-size: 1.5rem; font-weight: 800; color: var(--purple); font-variant-numeric: tabular-nums; }
+.rush-bar .lives { color: var(--pink); letter-spacing: 2px; }
+
+/* Inside Telegram: Telegram shows its own header */
+body.in-telegram .top { position: static; }
+
+[hidden] { display: none !important; }

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "l2-values",
+    "title": {"en": "What pieces are worth", "uz": "Donalarning qiymati"},
+    "steps": [
+      {"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+       "text": {"en": "Pieces have values: pawn 1, knight 3, bishop 3, rook 5, queen 9. The king is priceless. Trade a cheap piece for a valuable one whenever you can.",
+                "uz": "Donalarning qiymati bor: piyoda 1, ot 3, fil 3, rux 5, farzin 9. Shoh esa bebaho. Imkon bo‘lsa, arzon donani qimmat donaga almashtiring."}},
+      {"fen": "3k4/8/8/2n1r3/8/3N4/8/3K4 w - - 0 1", "expect": ["d3e5"],
+       "text": {"en": "Your knight attacks a knight and a rook. Take the more valuable piece.",
+                "uz": "Otingiz ot va ruxga hujum qilyapti. Qimmatroq donani uring."}},
+      {"fen": "3k4/2p5/3b4/8/3R3n/8/8/3K4 w - - 0 1", "expect": ["d4h4"],
+       "text": {"en": "The bishop is defended by a pawn, so taking it loses your rook. The knight is free. Take the free piece.",
+                "uz": "Filni piyoda himoya qilyapti, uni ursangiz ruxingizni yo‘qotasiz. Ot esa himoyasiz. Himoyasiz donani uring."}}
+    ]
+  },
+  {
+    "id": "l2-queen-mate",
+    "title": {"en": "Checkmate with the queen", "uz": "Farzin bilan mot"},
+    "steps": [
+      {"fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+       "text": {"en": "King and queen beat a lone king. Push the enemy king to the edge with your queen, bring your own king close, then give mate.",
+                "uz": "Shoh va farzin yolg‘iz shohni yengadi. Farzin bilan raqib shohini chetga siqing, o‘z shohingizni yaqinlashtiring, keyin mot bering."}},
+      {"fen": "1k6/8/1K6/8/8/8/8/7Q w - - 0 1", "goal": "mate",
+       "text": {"en": "The black king is on the edge and your king guards the squares in front of it. Give checkmate.",
+                "uz": "Qora shoh chetda, shohingiz esa uning oldidagi kataklarni qo‘riqlayapti. Mot bering."}},
+      {"fen": "4k3/8/4K3/8/8/8/8/7Q w - - 0 1", "goal": "mate",
+       "text": {"en": "Same idea in the middle of the edge. Find the mate.",
+                "uz": "Xuddi shu g‘oya, chetning o‘rtasida. Motni toping."}},
+      {"fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+       "text": {"en": "Careful! Here Black is not in check but has no move: stalemate, only a draw. Always leave the king a square until you give mate.",
+                "uz": "Ehtiyot bo‘ling! Bu yerda qoralarga shax yo‘q, lekin yurish ham yo‘q: pat, ya’ni durang. Mot bermaguningizcha shohga bitta katak qoldiring."}}
+    ]
+  },
+  {
+    "id": "l2-rook-mate",
+    "title": {"en": "Checkmate with the rook", "uz": "Rux bilan mot"},
+    "steps": [
+      {"fen": "4k3/8/4K3/8/8/8/8/R7 w - - 0 1", "arrows": [["a1", "a8"]],
+       "text": {"en": "With a rook, stand your king opposite the enemy king. Then the rook gives check along the edge.",
+                "uz": "Rux bilan mot berish uchun shohingizni raqib shohiga qarama-qarshi qo‘ying. Keyin rux chet bo‘ylab shax beradi."}},
+      {"fen": "4k3/8/4K3/8/8/8/8/R7 w - - 0 1", "goal": "mate",
+       "text": {"en": "Now give the mate.",
+                "uz": "Endi mot bering."}},
+      {"fen": "6k1/8/6K1/8/8/8/8/1R6 w - - 0 1", "goal": "mate",
+       "text": {"en": "Again: the kings face each other. Mate in one.",
+                "uz": "Yana: shohlar bir-biriga qarab turibdi. Bir yurishda mot."}},
+      {"fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1", "goal": "mate",
+       "text": {"en": "And in the corner.",
+                "uz": "Endi esa burchakda."}}
+    ]
+  },
+  {
+    "id": "l2-ladder",
+    "title": {"en": "The two-rook ladder", "uz": "Ikki rux bilan narvon mot"},
+    "steps": [
+      {"fen": "3k4/R7/8/8/8/8/8/1R2K3 w - - 0 1", "arrows": [["a7", "h7"], ["b1", "b8"]],
+       "text": {"en": "Two rooks can mate without the king's help. One rook cuts off a row, the other gives check on the next row, like climbing a ladder.",
+                "uz": "Ikki rux shohsiz ham mot bera oladi. Bir rux qatorni yopadi, ikkinchisi keyingi qatorda shax beradi, xuddi narvonga chiqqandek."}},
+      {"fen": "3k4/R7/8/8/8/8/8/1R2K3 w - - 0 1", "goal": "mate",
+       "text": {"en": "The rook on a7 cuts off the seventh row. Mate with the other rook.",
+                "uz": "a7 dagi rux yettinchi qatorni yopgan. Ikkinchi rux bilan mot bering."}},
+      {"fen": "6k1/1R6/8/8/8/8/8/R5K1 w - - 0 1", "goal": "mate",
+       "text": {"en": "One more ladder mate.",
+                "uz": "Yana bitta narvon mot."}}
+    ]
+  },
+  {
+    "id": "l2-free-pieces",
+    "title": {"en": "Free pieces", "uz": "Himoyasiz donalar"},
+    "steps": [
+      {"fen": "4k3/8/8/1p6/n5b1/8/8/3QK3 w - - 0 1",
+       "text": {"en": "A piece with no defender is \"hanging\": you can take it for free. Before every move, ask: what is attacked, and what is defended?",
+                "uz": "Himoyachisi yo‘q dona \"osilib turgan\" bo‘ladi: uni bepul urish mumkin. Har yurishdan oldin so‘rang: nimaga hujum qilinyapti va nima himoyalangan?"}},
+      {"fen": "4k3/8/8/1p6/n5b1/8/8/3QK3 w - - 0 1", "expect": ["d1g4"],
+       "text": {"en": "Your queen attacks the knight and the bishop. The knight is defended by a pawn. Take the free piece.",
+                "uz": "Farziningiz ot va filga hujum qilyapti. Otni piyoda himoya qilyapti. Himoyasiz donani uring."}},
+      {"fen": "4k3/8/8/1q6/4r3/2N5/8/3K4 w - - 0 1", "expect": ["c3b5"],
+       "text": {"en": "Your knight attacks two pieces and neither is defended. Take the more valuable one.",
+                "uz": "Otingiz ikki donaga hujum qilyapti va ikkalasi ham himoyasiz. Qimmatrog‘ini uring."}}
+    ]
+  },
+  {
+    "id": "l2-forks",
+    "title": {"en": "Forks", "uz": "Ikki tomonlama hujum"},
+    "steps": [
+      {"fen": "4k3/8/2n1n3/8/3P4/8/8/4K3 w - - 0 1", "expect": ["d4d5"],
+       "text": {"en": "A fork attacks two pieces at once, and the opponent can save only one. Push your pawn to fork both knights.",
+                "uz": "Ikki tomonlama hujum bir vaqtda ikki donaga tahdid qiladi, raqib faqat bittasini qutqara oladi. Piyodani surib, ikkala otga hujum qiling."}},
+      {"fen": "r3k3/8/8/8/8/8/8/3QK3 w - - 0 1", "expect": ["d1a4"],
+       "text": {"en": "Find a queen move that gives check and attacks the rook at the same time.",
+                "uz": "Bir vaqtda shax beradigan va ruxga hujum qiladigan farzin yurishini toping."}},
+      {"fen": "4k3/1q6/8/8/4N3/8/8/4K3 w - - 0 1", "expect": ["e4d6"],
+       "text": {"en": "Knights are the best forkers. Check the king and attack the queen in one jump.",
+                "uz": "Otlar eng zo‘r ikki tomonlama hujumchilar. Bir sakrashda shohga shax bering va farzinga hujum qiling."}}
+    ]
+  },
+  {
+    "id": "l2-pins",
+    "title": {"en": "Pins", "uz": "Bog‘lash"},
+    "steps": [
+      {"fen": "4k3/4n3/8/8/8/8/8/4R1K1 b - - 0 1", "arrows": [["e1", "e8"]],
+       "text": {"en": "A pin: the knight cannot move, because that would leave its king in check from the rook behind it.",
+                "uz": "Bog‘lash: ot yura olmaydi, chunki yursa, shoh orqadagi ruxdan shax ostida qoladi."}},
+      {"fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1", "expect": ["f1b5"],
+       "text": {"en": "Pin the black knight to its king with your bishop.",
+                "uz": "Filingiz bilan qora otni shohiga bog‘lang."}},
+      {"fen": "4k3/8/2n5/1B6/3P4/8/8/4K3 w - - 0 1", "expect": ["d4d5"],
+       "text": {"en": "A pinned piece is a target. Attack the pinned knight with a pawn: it cannot run away.",
+                "uz": "Bog‘langan dona nishonga aylanadi. Bog‘langan otga piyoda bilan hujum qiling: u qocha olmaydi."}}
+    ]
+  },
+  {
+    "id": "l2-opening",
+    "title": {"en": "How to start a game", "uz": "O‘yinni qanday boshlash kerak"},
+    "steps": [
+      {"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "expect": ["e2e4", "d2d4"],
+       "text": {"en": "Rule 1: take the centre. Move a centre pawn two squares forward.",
+                "uz": "1-qoida: markazni egallang. Markaziy piyodani ikki katak oldinga suring."}},
+      {"fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", "expect": ["g1f3"],
+       "text": {"en": "Rule 2: develop your pieces. Bring a knight toward the centre; this one also attacks e5.",
+                "uz": "2-qoida: donalarni o‘yinga kiriting. Otni markazga yaqinlashtiring; bu ot e5 ga ham hujum qiladi."}},
+      {"fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3", "expect": ["f1c4", "f1b5"],
+       "text": {"en": "Develop your bishop to an active square.",
+                "uz": "Filingizni faol katakka chiqaring."}},
+      {"fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "expect": ["e1g1"],
+       "text": {"en": "Rule 3: keep your king safe. Castle now.",
+                "uz": "3-qoida: shohingizni xavfsiz joyga oling. Hozir rokirovka qiling."}},
+      {"fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4",
+       "text": {"en": "Centre, develop, castle. Follow these three rules in every game and you'll get a good position.",
+                "uz": "Markaz, rivojlanish, rokirovka. Har bir o‘yinda shu uch qoidaga amal qiling va yaxshi pozitsiyaga ega bo‘lasiz."}}
+    ]
+  }
+]

@@ -28,13 +28,17 @@ function knock(freq, dur, gain, type = "triangle", when = 0) {
   o.stop(t0 + dur + 0.02);
 }
 
+const haptic = (kind) => {
+  try { globalThis.Telegram?.WebApp?.HapticFeedback?.[kind === "error" || kind === "success" ? "notificationOccurred" : "impactOccurred"](kind); } catch { /* not in Telegram */ }
+};
+
 export const sounds = {
-  move: () => knock(420, 0.09, 0.35),
-  capture: () => { knock(300, 0.12, 0.45); knock(180, 0.1, 0.25, "square", 0.02); },
+  move: () => { haptic("light"); knock(420, 0.09, 0.35); },
+  capture: () => { haptic("medium"); knock(300, 0.12, 0.45); knock(180, 0.1, 0.25, "square", 0.02); },
   check: () => { knock(660, 0.1, 0.3); knock(880, 0.12, 0.25, "triangle", 0.09); },
   end: () => { knock(523, 0.18, 0.3, "sine"); knock(659, 0.18, 0.28, "sine", 0.15); knock(784, 0.3, 0.26, "sine", 0.3); },
-  good: () => { knock(700, 0.08, 0.25, "sine"); knock(1050, 0.12, 0.22, "sine", 0.07); },
-  bad: () => knock(160, 0.18, 0.3, "sawtooth"),
+  good: () => { haptic("success"); knock(700, 0.08, 0.25, "sine"); knock(1050, 0.12, 0.22, "sine", 0.07); },
+  bad: () => { haptic("error"); knock(160, 0.18, 0.3, "sawtooth"); },
 };
 
 // Pick a sound for a chess.js move result.

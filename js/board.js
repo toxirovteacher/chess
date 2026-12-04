@@ -4,6 +4,7 @@ import { Markers, MARKER_TYPE } from "../vendor/cm-chessboard/src/extensions/mar
 import { Arrows, ARROW_TYPE } from "../vendor/cm-chessboard/src/extensions/arrows/Arrows.js";
 import { PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE } from "../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js";
 import { Chess } from "../vendor/chessjs/chess.js";
+import { load } from "./store.js";
 
 export { ARROW_TYPE, MARKER_TYPE, Chess };
 const ASSETS = new URL("../vendor/cm-chessboard/assets/", import.meta.url).href;
@@ -22,7 +23,7 @@ export function createBoard(el, opts = {}) {
     position: game.fen(),
     orientation: opts.orientation === "b" ? COLOR.black : COLOR.white,
     assetsUrl: ASSETS,
-    style: { cssClass: "default", showCoordinates: true, pieces: { file: "pieces/standard.svg" }, animationDuration: 180 },
+    style: { cssClass: "default", showCoordinates: true, pieces: { file: `pieces/${load().settings.pieces}.svg` }, animationDuration: 180 },
     extensions: [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }, { class: Arrows }, { class: PromotionDialog }],
   });
 

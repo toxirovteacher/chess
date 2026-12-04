@@ -5,7 +5,9 @@ const get = (path) => (cache[path] ??= fetch(new URL(`../${path}`, import.meta.u
   return r.json();
 }));
 
-export const lessons = () => get("data/lessons/level1.json");
+export const OPEN_LEVELS = [1, 2];
+export const levelLessons = (n) => get(`data/lessons/level${n}.json`).then((L) => L.map((l) => ({ ...l, level: n })));
+export const lessons = () => Promise.all(OPEN_LEVELS.map(levelLessons)).then((a) => a.flat());
 export const puzzles = () => get("data/puzzles.json");
 
 export const LEVELS = [1, 2, 3, 4, 5, 6];

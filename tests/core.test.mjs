@@ -68,8 +68,9 @@ test("stars and daily index", () => {
 const playUci = (g, uci) => g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
 test("every lesson step is a legal position and its expected moves work", () => {
-  const lessons = JSON.parse(readFileSync(new URL("../data/lessons/level1.json", import.meta.url)));
-  assert.equal(lessons.length, 8);
+  const lessons = [1, 2].flatMap((n) => JSON.parse(readFileSync(new URL(`../data/lessons/level${n}.json`, import.meta.url))));
+  assert.equal(lessons.length, 16);
+  assert.equal(new Set(lessons.map((l) => l.id)).size, 16);
   for (const L of lessons) {
     assert.ok(L.title.en && L.title.uz, L.id);
     for (const s of L.steps) {
