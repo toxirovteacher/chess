@@ -10,6 +10,7 @@ const ROUTES = {
   lesson: () => import("./pages/lesson.js"),
   puzzles: () => import("./pages/puzzles.js"),
   rush: () => import("./pages/rush.js"),
+  games: () => import("./pages/games.js"),
   online: () => import("./pages/online.js"),
   game: () => import("./pages/game.js"),
   play: () => import("./pages/play.js"),
@@ -17,7 +18,7 @@ const ROUTES = {
   profile: () => import("./pages/profile.js"),
 };
 const TABS = ["home", "online", "puzzles", "learn", "profile"];
-const TAB_OF = { lesson: "learn", rush: "puzzles", game: "online", play: "online", review: "online" };
+const TAB_OF = { lesson: "learn", rush: "puzzles", games: "learn", game: "online", play: "online", review: "online" };
 const ICONS = {
   home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   learn: "M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-4a3 3 0 0 0-3 3",

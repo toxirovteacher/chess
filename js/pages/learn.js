@@ -1,5 +1,6 @@
 import { t, tr } from "../i18n.js";
 import { load } from "../store.js";
+import { hub } from "./games.js";
 import { lessons, LEVELS, OPEN_LEVELS, esc } from "../data.js";
 
 const PIECE = { 1: "♟", 2: "♞", 3: "♝", 4: "♜", 5: "♛", 6: "♚" };
@@ -11,6 +12,8 @@ export async function render(root) {
   root.innerHTML = `
     <h1>${esc(t("learn_title"))}</h1>
     <p class="lead">${esc(t("learn_sub"))}</p>
+    <h2>${esc(t("mg_title"))}</h2>
+    ${hub()}
     <ol class="levels">
       ${LEVELS.map((n) => `
         <li class="level ${OPEN_LEVELS.includes(n) ? "open" : "locked"}">

@@ -1,6 +1,7 @@
 import { t, tr } from "../i18n.js";
 import { load } from "../store.js";
 import { lessons, nextLesson, puzzles, esc } from "../data.js";
+import { hub } from "./games.js";
 import { dailyIndex } from "../logic.js";
 
 export async function render(root) {
@@ -13,6 +14,8 @@ export async function render(root) {
       <span class="play-icon" aria-hidden="true">♞</span>
       <span><b>${esc(t("home_play_online"))}</b><small>${esc(t("home_play_online_sub"))}</small></span>
     </a>
+    <h2 class="sec">${esc(t("mg_title"))}</h2>
+    ${hub()}
     <section class="hero">
       <p class="kicker">${esc(t("teacher"))}</p>
       <h1>${esc(t("home_hello"))}</h1>

@@ -1,3 +1,4 @@
+import { addXP, markDaily } from "../xp.js";
 import { t } from "../i18n.js";
 import { esc } from "../data.js";
 import { update } from "../store.js";
@@ -142,6 +143,7 @@ export async function render(root, [key]) {
     const win = state.result === (color === "w" ? "1-0" : "0-1");
     const key = state.reason === "abort" ? "why_abort" : state.result === "1/2-1/2" ? "res_draw" : !color ? "res_draw" : win ? "res_win" : "res_loss";
     const delta = color === "w" ? state.white_delta : state.black_delta;
+    if (color && state.reason !== "abort") { addXP(win ? 30 : 15); markDaily("game"); }
     box.hidden = false;
     box.innerHTML = `<h2>${esc(t(key))}</h2><p class="muted">${esc(state.reason === "abort" ? "" : t("why_" + state.reason))}</p>
       ${delta != null ? `<p class="delta ${delta >= 0 ? "up" : "down"}">${esc(t("g_rating_change", { d: (delta >= 0 ? "+" : "") + delta }))}</p>` : ""}

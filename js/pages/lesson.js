@@ -1,3 +1,4 @@
+import { addXP, markDaily } from "../xp.js";
 import { t, tr } from "../i18n.js";
 import { update } from "../store.js";
 import { lessons, esc } from "../data.js";
@@ -90,6 +91,7 @@ export async function render(root, [id]) {
     if (step < lesson.steps.length - 1) return show(step + 1);
     const stars = lessonStars(mistakes);
     update((st) => { st.lessons[lesson.id] = Math.max(st.lessons[lesson.id] || 0, stars); });
+    addXP(10 + stars * 5);
     sounds.end();
     const nextL = L[idx + 1];
     $(".side").innerHTML = `

@@ -6,7 +6,17 @@ import { PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE } from "../vendor/cm-ches
 import { Chess } from "../vendor/chessjs/chess.js";
 import { load } from "./store.js";
 
-export { ARROW_TYPE, MARKER_TYPE, Chess };
+export { ARROW_TYPE, MARKER_TYPE, Chess, INPUT_EVENT_TYPE };
+
+/** A plain board with no chess rules, for mini-games that use their own rules. */
+export function rawBoard(el, position) {
+  return new Chessboard(el, {
+    position,
+    assetsUrl: ASSETS,
+    style: { cssClass: "default", showCoordinates: true, pieces: { file: `pieces/${load().settings.pieces}.svg` }, animationDuration: 160 },
+    extensions: [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }],
+  });
+}
 const ASSETS = new URL("../vendor/cm-chessboard/assets/", import.meta.url).href;
 
 /**

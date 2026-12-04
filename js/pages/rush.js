@@ -1,3 +1,4 @@
+import { addXP, markDaily } from "../xp.js";
 import { t } from "../i18n.js";
 import { load, update } from "../store.js";
 import { puzzles, esc } from "../data.js";
@@ -96,6 +97,7 @@ export async function render(root) {
     sounds.end();
     let best = false;
     update((s) => { if (score > s.rush.best) { s.rush.best = score; best = true; } });
+    addXP(score * 3);
     $("#best").textContent = load().rush.best;
     $("#task").textContent = `${t(key)} ${t("rush_score")}: ${score}`;
     fb(best ? "rush_new_best" : "", "good");

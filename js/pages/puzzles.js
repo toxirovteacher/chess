@@ -1,3 +1,4 @@
+import { addXP, markDaily } from "../xp.js";
 import { t } from "../i18n.js";
 import { load, update } from "../store.js";
 import { puzzles, esc } from "../data.js";
@@ -79,6 +80,7 @@ export async function render(root, [startId]) {
     finished = true;
     sounds.good();
     fb("pz_solved", "good");
+    if (!failed) { addXP(10); markDaily("puzzle"); }
     if (!failed) score(1);
     else update((s) => { s.puzzle.solved.push(pz.id); });
   }

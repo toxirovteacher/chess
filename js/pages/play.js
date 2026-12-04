@@ -1,3 +1,4 @@
+import { addXP, markDaily } from "../xp.js";
 import { t } from "../i18n.js";
 import { update } from "../store.js";
 import { esc } from "../data.js";
@@ -84,6 +85,7 @@ export async function render(root) {
 
   function finish(resultKey, reasonKey) {
     playing = false; ended = true;
+    addXP(resultKey === "res_win" ? 25 : 10); markDaily("game");
     sounds.end();
     setStatus("");
     const g = board.game;

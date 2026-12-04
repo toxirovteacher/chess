@@ -12,6 +12,11 @@ export function defaults() {
     games: [],
     settings: { board: "purple", pieces: "standard", sound: true },
     rush: { best: 0 },
+    xp: 0,
+    xpWeek: { week: "", xp: 0 },
+    streak: { days: 0, last: "" },
+    daily: { date: "", puzzle: false, game: false, rewarded: false },
+    mini: {},
   };
 }
 
@@ -35,6 +40,11 @@ function merge(base, data) {
       sound: data.settings?.sound !== false,
     },
     rush: { best: Number.isFinite(data.rush?.best) ? data.rush.best : 0 },
+    xp: Number.isFinite(data.xp) ? data.xp : 0,
+    xpWeek: typeof data.xpWeek?.week === "string" && Number.isFinite(data.xpWeek?.xp) ? data.xpWeek : { week: "", xp: 0 },
+    streak: Number.isFinite(data.streak?.days) && typeof data.streak?.last === "string" ? data.streak : { days: 0, last: "" },
+    daily: typeof data.daily?.date === "string" ? { date: data.daily.date, puzzle: !!data.daily.puzzle, game: !!data.daily.game, rewarded: !!data.daily.rewarded } : base.daily,
+    mini: data.mini && typeof data.mini === "object" ? data.mini : {},
   };
 }
 
