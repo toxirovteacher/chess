@@ -1,6 +1,8 @@
 import { t, getLang, setLang } from "../i18n.js";
 import { load, update, save, defaults, BOARDS, PIECES } from "../store.js";
 import { applySettings } from "../app.js";
+import { me, signedIn, signOut } from "../net.js";
+import { signInBlock } from "../signin.js";
 import { lessons, esc } from "../data.js";
 
 export async function render(root) {
@@ -17,7 +19,11 @@ export async function render(root) {
       <div><b>${s.games.length}</b><span>${esc(t("stat_games"))}</span></div>
       <div><b>${s.puzzle.best}</b><span>${esc(t("stat_streak"))}</span></div>
     </div>
-    <p class="muted">${esc(t("pr_saved_here"))}</p>
+    <section class="panel" id="account">
+      <h2>${esc(t("pr_account"))}</h2>
+      ${signedIn() ? `<p>${esc(t("pr_signed_as", { name: me().name }))}</p><p class="muted">${esc(t("pr_synced"))}</p>
+        <button class="btn" id="signout">${esc(t("pr_signout"))}</button>` : `<div id="signin"></div>`}
+    </section>
     <section class="panel">
       <h2>${esc(t("pr_language"))}</h2>
       <div class="chips">
@@ -37,7 +43,7 @@ export async function render(root) {
       <h2>${esc(t("pr_history"))}</h2>
       ${games.length ? `<ul class="history">${games.map((g) => `
         <li><b class="${resKey(g)}">${esc(t(resKey(g)))}</b>
-          <span class="muted">${esc(t("pr_vs", { n: g.level }))} · ${new Date(g.date).toLocaleDateString()}</span></li>`).join("")}</ul>`
+          <span class="muted">${esc(g.online ? `${t("g_vs")} ${g.opp || "?"}` : t("pr_vs", { n: g.level }))} · ${new Date(g.date).toLocaleDateString()}</span></li>`).join("")}</ul>`
         : `<p class="muted">${esc(t("pr_none"))}</p>`}
     </section>
     <section class="panel">
@@ -46,6 +52,9 @@ export async function render(root) {
     </section>
     <button class="btn danger" id="reset">${esc(t("pr_reset"))}</button>`;
 
+  const si = root.querySelector("#signin");
+  if (si) signInBlock(si, () => render(root));
+  root.querySelector("#signout")?.addEventListener("click", () => { signOut(); render(root); });
   root.querySelector("#look").onclick = (e) => {
     const b = e.target.closest("[data-set]");
     if (!b) return;

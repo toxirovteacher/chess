@@ -9,6 +9,10 @@ export async function render(root) {
   const done = L.filter((l) => s.lessons[l.id]).length;
   const daily = P[dailyIndex(new Date().toISOString().slice(0, 10), P.length)];
   root.innerHTML = `
+    <a class="play-hero" href="#/online">
+      <span class="play-icon" aria-hidden="true">♞</span>
+      <span><b>${esc(t("home_play_online"))}</b><small>${esc(t("home_play_online_sub"))}</small></span>
+    </a>
     <section class="hero">
       <p class="kicker">${esc(t("teacher"))}</p>
       <h1>${esc(t("home_hello"))}</h1>

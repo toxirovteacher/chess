@@ -1,0 +1,344 @@
+// EduNest Chess server: Telegram sign-in, progress sync, live games, bot webhook.
+import postgres from "npm:postgres@3.4.5";
+import { Chess } from "npm:chess.js@1.4.0";
+import {
+  verifyWebApp, verifyWidget, makeSession, readSession, webhookSecret,
+  category, eloDelta, runClock, outcome, newCode, TIME_CONTROLS,
+} from "./lib.js";
+
+const TOKEN = Deno.env.get("TG_CHESS_BOT_TOKEN") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SITE = "https://edunest-chess.vercel.app";
+const BOT = "edunestchess_bot";
+const ORIGINS = new Set([SITE, "https://chess-azure-rho.vercel.app", "http://localhost:8123"]);
+const SETUP_VERSION = "v1";
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 4, idle_timeout: 20 });
+
+class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+
+function cors(req: Request) {
+  const o = req.headers.get("origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGINS.has(o) ? o : SITE,
+    "Access-Control-Allow-Headers": "content-type, x-session",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+const json = (req: Request, body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
+
+async function tg(method: string, body: unknown) {
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  return r.json().catch(() => ({}));
+}
+
+async function broadcast(topic: string, event: string, payload: unknown) {
+  await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ topic, event, payload, private: false }] }),
+  }).catch(() => {});
+}
+
+// Configure the bot once per token: webhook, menu button, commands.
+let botReady = false;
+async function ensureBot() {
+  if (botReady || !TOKEN) return;
+  const tag = `${SETUP_VERSION}:${(await webhookSecret(TOKEN)).slice(0, 12)}`;
+  const [row] = await sql`select value from chess.meta where key = 'bot_setup'`;
+  if (row?.value === tag) { botReady = true; return; }
+  const secret = await webhookSecret(TOKEN);
+  await tg("setWebhook", { url: `${SUPABASE_URL}/functions/v1/chess`, secret_token: secret, allowed_updates: ["message"] });
+  await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "♟ Chess", web_app: { url: SITE } } });
+  await tg("setMyCommands", { commands: [{ command: "start", description: "Open EduNest Chess" }] });
+  await tg("setMyDescription", { description: "EduNest Chess by Teacher A'zamjon Toxirov: lessons, puzzles and live games. English and O‘zbekcha." });
+  await sql`insert into chess.meta (key, value) values ('bot_setup', ${tag}) on conflict (key) do update set value = excluded.value`;
+  botReady = true;
+}
+
+async function onBotUpdate(update: any) {
+  const msg = update?.message;
+  const text: string = msg?.text ?? "";
+  if (!msg || !text.startsWith("/start")) return;
+  const uz = (msg.from?.language_code ?? "").startsWith("uz") || (msg.from?.language_code ?? "") === "ru";
+  const param = text.split(" ")[1] ?? "";
+  const game = /^g_[a-z2-9]{8}$/.test(param) ? param.slice(2) : null;
+  const url = game ? `${SITE}/?game=${game}` : SITE;
+  const words = game
+    ? (uz ? "Sizni shaxmat o‘yiniga chaqirishdi! Tugmani bosing:" : "You've been challenged to a game! Tap the button:")
+    : (uz ? "EduNest Chess’ga xush kelibsiz! Darslar, masalalar va jonli o‘yinlar. Tugmani bosing:" : "Welcome to EduNest Chess! Lessons, puzzles and live games. Tap the button:");
+  await tg("sendMessage", {
+    chat_id: msg.chat.id, text: words,
+    reply_markup: { inline_keyboard: [[{ text: game ? (uz ? "♟ O‘yinni ochish" : "♟ Open the game") : "♟ EduNest Chess", web_app: { url } }]] },
+  });
+}
+
+async function upsertPlayer(u: any) {
+  const [p] = await sql`
+    insert into chess.players (id, first_name, last_name, username, photo_url, lang)
+    values (${u.id}, ${u.first_name ?? ""}, ${u.last_name ?? null}, ${u.username ?? null}, ${u.photo_url ?? null}, ${u.language_code ?? null})
+    on conflict (id) do update set first_name = excluded.first_name, last_name = excluded.last_name,
+      username = excluded.username, photo_url = coalesce(excluded.photo_url, chess.players.photo_url), last_seen = now()
+    returning *`;
+  return p;
+}
+
+const playerView = (p: any) => p && ({ id: Number(p.id), name: [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || "Player", username: p.username, photo: p.photo_url, ratings: p.ratings, games: p.games_played });
+
+async function gameView(g: any) {
+  const ids = [g.white, g.black, g.creator].filter(Boolean);
+  const ps = ids.length ? await sql`select * from chess.players where id in ${sql(ids.map(Number))}` : [];
+  const by = (id: any) => playerView(ps.find((p: any) => String(p.id) === String(id)));
+  const clock = g.status === "active" ? runClock(g, Date.now()) : { white_ms: g.white_ms, black_ms: g.black_ms };
+  return {
+    id: g.id, code: g.code, white: by(g.white), black: by(g.black), creator: g.creator ? Number(g.creator) : null,
+    base_ms: g.base_ms, white_ms: clock.white_ms, black_ms: clock.black_ms, moves: g.moves, fen: g.fen, ply: g.ply,
+    status: g.status, result: g.result, reason: g.reason, rated: g.rated,
+    white_rating: g.white_rating, black_rating: g.black_rating, white_delta: g.white_delta, black_delta: g.black_delta,
+    server_now: Date.now(), clock_running: g.status === "active" && g.ply >= 2,
+  };
+}
+
+// Finish a game inside a transaction `tx` and update ratings.
+async function finish(tx: any, g: any, result: string, reason: string, clocks?: { white_ms: number; black_ms: number }) {
+  let wd = null, bd = null;
+  if (g.rated && g.ply >= 2 && g.white && g.black) {
+    const cat = category(g.base_ms);
+    const [w] = await tx`select ratings from chess.players where id = ${g.white} for update`;
+    const [b] = await tx`select ratings from chess.players where id = ${g.black} for update`;
+    const wr = w.ratings[cat] ?? 1200, br = b.ratings[cat] ?? 1200;
+    const score = result === "1-0" ? 1 : result === "0-1" ? 0 : 0.5;
+    wd = eloDelta(wr, br, score);
+    bd = -wd;
+    await tx`update chess.players set ratings = jsonb_set(ratings, array[${cat}]::text[], to_jsonb(${wr + wd}::int)), games_played = games_played + 1 where id = ${g.white}`;
+    await tx`update chess.players set ratings = jsonb_set(ratings, array[${cat}]::text[], to_jsonb(${br + bd}::int)), games_played = games_played + 1 where id = ${g.black}`;
+  }
+  const status = reason === "abort" ? "aborted" : "finished";
+  const [row] = await tx`
+    update chess.games set status = ${status}, result = ${result}, reason = ${reason}, white_delta = ${wd}, black_delta = ${bd},
+      white_ms = ${clocks?.white_ms ?? g.white_ms}, black_ms = ${clocks?.black_ms ?? g.black_ms}, updated_at = now()
+    where id = ${g.id} returning *`;
+  return row;
+}
+
+// Close games whose clock ran out or that never started; returns the possibly updated row.
+async function settle(tx: any, g: any) {
+  if (g.status !== "active") return g;
+  const now = Date.now();
+  if (g.ply < 2) {
+    const since = new Date(g.last_move_at ?? g.updated_at).getTime();
+    if (now - since > 60000) return finish(tx, g, g.ply === 0 ? "0-1" : "1-0", "abort");
+    return g;
+  }
+  const c = runClock(g, now);
+  if (c.flagged) return finish(tx, g, c.mover === "w" ? "0-1" : "1-0", "timeout", c);
+  return g;
+}
+
+async function publish(g: any) {
+  const view = await gameView(g);
+  await broadcast(`game:${g.id}`, "state", view);
+  return view;
+}
+
+const lockGame = (tx: any, id: string) => tx`select * from chess.games where id = ${id} for update`.then((r: any) => r[0]);
+
+const actions: Record<string, (uid: number, b: any) => Promise<unknown>> = {
+  async me(uid) {
+    const [p] = await sql`update chess.players set last_seen = now() where id = ${uid} returning *`;
+    if (!p) throw new HttpError(401, "unknown player");
+    const [pr] = await sql`select data from chess.progress where player_id = ${uid}`;
+    const [g] = await sql`select id from chess.games where status = 'active' and (white = ${uid} or black = ${uid}) order by created_at desc limit 1`;
+    return { player: playerView(p), progress: pr?.data ?? null, active: g?.id ?? null };
+  },
+
+  async sync(uid, b) {
+    const data = b.data;
+    if (!data || typeof data !== "object" || JSON.stringify(data).length > 200_000) throw new HttpError(400, "bad data");
+    await sql`insert into chess.progress (player_id, data) values (${uid}, ${sql.json(data)})
+      on conflict (player_id) do update set data = excluded.data, updated_at = now()`;
+    return { ok: true };
+  },
+
+  async queue(uid, b) {
+    const base = Number(b.base_ms);
+    if (!TIME_CONTROLS.includes(base)) throw new HttpError(400, "bad time control");
+    return sql.begin(async (tx: any) => {
+      await tx`select pg_advisory_xact_lock(${base})`;
+      const [busy] = await tx`select * from chess.games where status = 'active' and (white = ${uid} or black = ${uid}) limit 1`;
+      if (busy) {
+        const g = await settle(tx, busy);
+        if (g.status === "active") return { game: await gameView(g) };
+      }
+      await tx`delete from chess.queue where seen_at < now() - interval '30 seconds'`;
+      const [me] = await tx`select ratings from chess.players where id = ${uid}`;
+      const cat = category(base);
+      const myR = me.ratings[cat] ?? 1200;
+      const [opp] = await tx`select * from chess.queue where base_ms = ${base} and player_id <> ${uid}
+        order by abs(rating - ${myR}), joined_at limit 1 for update`;
+      if (!opp) {
+        await tx`insert into chess.queue (player_id, base_ms, rating) values (${uid}, ${base}, ${myR})
+          on conflict (player_id) do update set base_ms = excluded.base_ms, rating = excluded.rating, seen_at = now(),
+            joined_at = case when chess.queue.base_ms = excluded.base_ms then chess.queue.joined_at else now() end`;
+        return { waiting: true };
+      }
+      await tx`delete from chess.queue where player_id in (${uid}, ${opp.player_id})`;
+      const [oppP] = await tx`select ratings from chess.players where id = ${opp.player_id}`;
+      const meWhite = Math.random() < 0.5;
+      const white = meWhite ? uid : Number(opp.player_id), black = meWhite ? Number(opp.player_id) : uid;
+      const oppR = oppP.ratings[cat] ?? 1200;
+      const [g] = await tx`insert into chess.games (white, black, base_ms, white_ms, black_ms, status, rated, white_rating, black_rating)
+        values (${white}, ${black}, ${base}, ${base}, ${base}, 'active', true, ${meWhite ? myR : oppR}, ${meWhite ? oppR : myR}) returning *`;
+      await broadcast(`user:${opp.player_id}`, "matched", { id: g.id });
+      return { game: await gameView(g) };
+    });
+  },
+
+  async unqueue(uid) {
+    await sql`delete from chess.queue where player_id = ${uid}`;
+    return { ok: true };
+  },
+
+  async challenge(uid, b) {
+    const base = Number(b.base_ms);
+    if (!TIME_CONTROLS.includes(base)) throw new HttpError(400, "bad time control");
+    const code = newCode();
+    const [g] = await sql`insert into chess.games (code, creator, base_ms, white_ms, black_ms, status, rated)
+      values (${code}, ${uid}, ${base}, ${base}, ${base}, 'waiting', false) returning *`;
+    return { game: await gameView(g), web: `${SITE}/?game=${code}`, tg: `https://t.me/${BOT}?start=g_${code}` };
+  },
+
+  async accept(uid, b) {
+    return sql.begin(async (tx: any) => {
+      const [g] = await tx`select * from chess.games where code = ${String(b.code ?? "")} for update`;
+      if (!g) throw new HttpError(404, "no such game");
+      if (g.status !== "waiting" || Number(g.creator) === uid) return { game: await gameView(g) };
+      const creatorWhite = Math.random() < 0.5;
+      const [row] = await tx`update chess.games set white = ${creatorWhite ? g.creator : uid}, black = ${creatorWhite ? uid : g.creator},
+        status = 'active', updated_at = now() where id = ${g.id} returning *`;
+      await broadcast(`user:${g.creator}`, "matched", { id: row.id });
+      return { game: await publish(row) };
+    });
+  },
+
+  async cancel(uid, b) {
+    await sql`delete from chess.games where code = ${String(b.code ?? "")} and creator = ${uid} and status = 'waiting'`;
+    return { ok: true };
+  },
+
+  async game(uid, b) {
+    return sql.begin(async (tx: any) => {
+      const [g0] = b.id ? await tx`select * from chess.games where id = ${b.id} for update` : await tx`select * from chess.games where code = ${String(b.code ?? "")} for update`;
+      if (!g0) throw new HttpError(404, "no such game");
+      const g = await settle(tx, g0);
+      return { game: g !== g0 ? await publish(g) : await gameView(g) };
+    });
+  },
+
+  async move(uid, b) {
+    return sql.begin(async (tx: any) => {
+      const g = await lockGame(tx, String(b.id));
+      if (!g) throw new HttpError(404, "no such game");
+      if (g.status !== "active") return { game: await gameView(g), error: "over" };
+      const mover = g.ply % 2 === 0 ? "w" : "b";
+      if (Number(mover === "w" ? g.white : g.black) !== uid) throw new HttpError(409, "not your turn");
+      if (Number(b.ply) !== g.ply) return { game: await gameView(g), error: "stale" };
+      const c = runClock(g, Date.now());
+      if (c.flagged) return { game: await publish(await finish(tx, g, mover === "w" ? "0-1" : "1-0", "timeout", c)) };
+      const chess = new Chess();
+      for (const u of g.moves.split(" ").filter(Boolean)) chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      const uci = String(b.uci ?? "");
+      try { chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); }
+      catch { throw new HttpError(400, "illegal move"); }
+      const moves = (g.moves ? `${g.moves} ` : "") + uci;
+      let [row] = await tx`update chess.games set moves = ${moves}, fen = ${chess.fen()}, ply = ${g.ply + 1},
+        white_ms = ${c.white_ms}, black_ms = ${c.black_ms}, last_move_at = now(), updated_at = now()
+        where id = ${g.id} returning *`;
+      const end = outcome(chess);
+      if (end) row = await finish(tx, row, end.result, end.reason);
+      return { game: await publish(row) };
+    });
+  },
+
+  async flag(uid, b) {
+    return sql.begin(async (tx: any) => {
+      const g = await lockGame(tx, String(b.id));
+      if (!g) throw new HttpError(404, "no such game");
+      const s = await settle(tx, g);
+      return { game: s !== g ? await publish(s) : await gameView(s) };
+    });
+  },
+
+  async resign(uid, b) {
+    return sql.begin(async (tx: any) => {
+      const g = await lockGame(tx, String(b.id));
+      if (!g || g.status !== "active") return { game: g ? await gameView(g) : null };
+      const isWhite = Number(g.white) === uid;
+      if (!isWhite && Number(g.black) !== uid) throw new HttpError(403, "not your game");
+      const row = g.ply < 2 ? await finish(tx, g, isWhite ? "0-1" : "1-0", "abort") : await finish(tx, g, isWhite ? "0-1" : "1-0", "resign", runClock(g, Date.now()));
+      return { game: await publish(row) };
+    });
+  },
+
+  async leaders(_uid, b) {
+    const cat = ["bullet", "blitz", "rapid"].includes(b.cat) ? b.cat : "blitz";
+    const rows = await sql`select * from chess.players where games_played > 0 order by (ratings->>${cat})::int desc limit 20`;
+    return { cat, players: rows.map(playerView) };
+  },
+
+  async history(uid) {
+    const rows = await sql`select * from chess.games where status = 'finished' and (white = ${uid} or black = ${uid}) order by updated_at desc limit 20`;
+    return { games: await Promise.all(rows.map(gameView)) };
+  },
+
+  async report(uid, b) {
+    const [g] = await sql`select * from chess.games where id = ${String(b.id)}`;
+    if (!g || (Number(g.white) !== uid && Number(g.black) !== uid)) throw new HttpError(403, "not your game");
+    const other = Number(g.white) === uid ? g.black : g.white;
+    await sql`insert into chess.reports (game_id, reporter, reported, reason) values (${g.id}, ${uid}, ${other}, ${String(b.reason ?? "").slice(0, 300)})`;
+    return { ok: true };
+  },
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
+  if (!TOKEN) return json(req, { error: "bot token not configured" }, 503);
+  try {
+    // Telegram webhook
+    const hook = req.headers.get("x-telegram-bot-api-secret-token");
+    if (hook !== null) {
+      if (hook !== (await webhookSecret(TOKEN))) return new Response("forbidden", { status: 403 });
+      await onBotUpdate(await req.json());
+      return new Response("ok");
+    }
+    if (req.method !== "POST") return json(req, { ok: true, name: "edunest-chess" });
+    await ensureBot().catch((e) => console.error("bot setup", e));
+    const body = await req.json().catch(() => ({}));
+
+    if (body.action === "login_webapp" || body.action === "login_widget") {
+      const v = body.action === "login_webapp"
+        ? await verifyWebApp(body.initData, TOKEN)
+        : { user: await verifyWidget(body.data, TOKEN), startParam: null };
+      if (!v?.user) return json(req, { error: "sign-in check failed" }, 401);
+      const p = await upsertPlayer(v.user);
+      const [pr] = await sql`select data from chess.progress where player_id = ${p.id}`;
+      return json(req, { session: await makeSession(Number(p.id), TOKEN), player: playerView(p), progress: pr?.data ?? null, startParam: v.startParam });
+    }
+
+    const uid = await readSession(req.headers.get("x-session") ?? "", TOKEN);
+    if (!uid) return json(req, { error: "signed out" }, 401);
+    const fn = actions[body.action];
+    if (!fn) return json(req, { error: "unknown action" }, 400);
+    return json(req, await fn(uid, body));
+  } catch (e) {
+    if (e instanceof HttpError) return json(req, { error: e.message }, e.status);
+    console.error(e);
+    return json(req, { error: "server error" }, 500);
+  }
+});

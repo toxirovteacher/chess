@@ -33,7 +33,7 @@ h2 { font-size: 1.1rem; margin: 0 0 .4rem; font-weight: 600; }
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-size: 1.15rem; }
 .logo b { color: var(--purple); font-weight: 800; }
 .lang { border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 600 .9rem "Onest", sans-serif; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
-.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: grid; grid-template-columns: repeat(6, 1fr);
+.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: var(--tabs-h);
   text-decoration: none; color: var(--muted); font-size: .7rem; font-weight: 600; }
@@ -174,3 +174,44 @@ body[data-board="blue"] { --sq-light: #DEE3E6; --sq-dark: #7F9CB0; }
 body.in-telegram .top { position: static; }
 
 [hidden] { display: none !important; }
+
+/* Play online (chess.com-simple) */
+.play-hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px; margin-bottom: 16px; border-radius: var(--radius);
+  background: var(--green); color: #fff; text-decoration: none; box-shadow: var(--shadow); }
+.play-hero b { display: block; font-size: 1.35rem; font-weight: 800; }
+.play-hero small { opacity: .9; }
+.play-icon { font-size: 2.4rem; width: 56px; height: 56px; display: grid; place-items: center; background: rgba(255,255,255,.18); border-radius: 14px; }
+.play-card { display: flex; flex-direction: column; gap: 10px; }
+.who { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--purple); color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.avatar.small { width: 28px; height: 28px; font-size: .85rem; }
+.ratings { display: flex; gap: 12px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+.ratings b { color: var(--ink); }
+.tc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.big-chip { padding: 12px 0; font-size: 1rem; border-radius: 12px; }
+.btn.huge { min-height: 60px; font-size: 1.25rem; font-weight: 800; background: var(--green); border-color: var(--green); }
+.btn.huge:hover { background: #17824A; }
+.btn.wide { width: 100%; }
+.search { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--bg); font-weight: 600; }
+.search .btn { margin-left: auto; }
+.spinner { width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--purple); border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.invite { background: var(--bg); border-radius: 12px; padding: 14px; }
+.invite .link { width: 100%; font: .9rem ui-monospace, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.way { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
+@media (max-width: 520px) { .ways { grid-template-columns: 1fr; } }
+.leaders { margin: 0; padding-left: 1.4em; }
+.leaders li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.history a { text-decoration: none; color: inherit; }
+.signin .btn.big { margin: 6px 0 4px; }
+.center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* Live game */
+.game-col { display: flex; flex-direction: column; gap: 8px; max-width: 620px; width: 100%; margin: 0 auto; }
+.pbar { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.clock { margin-left: auto; font: 800 1.35rem ui-monospace, "Onest", monospace; padding: 4px 12px; border-radius: 8px; background: var(--card); box-shadow: var(--shadow); min-width: 96px; text-align: right; }
+.clock.running { background: var(--ink); color: #fff; }
+.clock.low { background: var(--pink); color: #fff; }
+.delta.up { color: var(--green); font-weight: 700; } .delta.down { color: var(--pink); font-weight: 700; }
+.linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 8px 0; font: inherit; }

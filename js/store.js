@@ -46,8 +46,12 @@ export function load(storage = globalThis.localStorage) {
   }
 }
 
+let savedHook = null;
+export const onSaved = (fn) => { savedHook = fn; };
+
 export function save(state, storage = globalThis.localStorage) {
   try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  if (storage === globalThis.localStorage) savedHook?.(state);
 }
 
 export function update(fn, storage = globalThis.localStorage) {

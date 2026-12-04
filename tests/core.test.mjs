@@ -91,3 +91,15 @@ test("every puzzle's solution line is legal", () => {
     for (const u of p.moves) assert.ok(playUci(g, u), `${p.id} ${u}`);
   }
 });
+
+test("account progress merges with device progress, keeping the best", async () => {
+  const { mergeProgress } = await import("../js/net.js");
+  const local = defaults(); local.lessons = { a: 1 }; local.games = [{ date: 1 }]; local.rush.best = 5;
+  const remote = defaults(); remote.lessons = { a: 3, b: 2 }; remote.games = [{ date: 1 }, { date: 2 }]; remote.puzzle.solved = ["x"]; remote.puzzle.rating = 1300;
+  const m = mergeProgress(local, remote);
+  assert.deepEqual(m.lessons, { a: 3, b: 2 });
+  assert.equal(m.games.length, 2);
+  assert.equal(m.puzzle.rating, 1300);
+  assert.equal(m.rush.best, 5);
+  assert.equal(mergeProgress(local, null), local);
+});
