@@ -2,7 +2,7 @@
 import { t, setLang, getLang, onLang } from "./i18n.js";
 import { load, update } from "./store.js";
 import { setMuted } from "./sound.js";
-import { loginWebApp, signedIn, refreshMe } from "./net.js";
+import { loginWebApp, signedIn, refreshMe, wakeServer } from "./net.js";
 
 const ROUTES = {
   home: () => import("./pages/home.js"),
@@ -97,6 +97,7 @@ function loadTelegram() {
 
 export async function start() {
   applySettings();
+  wakeServer();
   await loadTelegram();
   // Signed-in automatically inside Telegram; on the web, refresh the saved account quietly.
   const initData = globalThis.Telegram?.WebApp?.initData;

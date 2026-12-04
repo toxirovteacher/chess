@@ -330,6 +330,7 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return json(req, { ok: true, name: "edunest-chess" });
     await ensureBot().catch((e) => console.error("bot setup", e));
     const body = await req.json().catch(() => ({}));
+    if (body.action === "ping") return json(req, { ok: true, bot: botReady });
 
     if (body.action === "login_webapp" || body.action === "login_widget") {
       const v = body.action === "login_webapp"

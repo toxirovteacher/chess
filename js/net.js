@@ -88,3 +88,9 @@ onSaved((state) => pushSoon(state));
 
 /** This week's league table (top players by XP this week). */
 export const league = (week) => api("league", { week });
+
+/** Wake the server once per visit so the Telegram bot finishes its own setup. */
+export function wakeServer() {
+  try { if (sessionStorage.getItem("edunest-chess-woke")) return; sessionStorage.setItem("edunest-chess-woke", "1"); } catch {}
+  fetch(FN_URL, { method: "POST", headers: { "content-type": "application/json" }, body: '{"action":"ping"}' }).catch(() => {});
+}
