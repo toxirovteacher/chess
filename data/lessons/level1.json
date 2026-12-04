@@ -1,0 +1,137 @@
+[
+  {
+    "id": "l1-board",
+    "title": {"en": "The chessboard", "uz": "Shaxmat taxtasi"},
+    "steps": [
+      {"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+       "text": {"en": "Chess is played on a board of 64 squares. Each player starts with 16 pieces: White at the bottom, Black at the top.",
+                "uz": "Shaxmat 64 katakli taxtada o‘ynaladi. Har bir o‘yinchida 16 ta dona bor: oqlar pastda, qoralar tepada."}},
+      {"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "highlight": ["e4", "d5"],
+       "text": {"en": "Columns are named a to h, rows 1 to 8. So every square has a name, like e4 or d5.",
+                "uz": "Ustunlar a dan h gacha, qatorlar 1 dan 8 gacha nomlanadi. Shuning uchun har bir katakning nomi bor, masalan e4 yoki d5."}},
+      {"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "arrows": [["e2", "e4"]], "expect": ["e2e4"],
+       "text": {"en": "White always moves first. Move the pawn from e2 to e4.",
+                "uz": "Har doim oqlar birinchi yuradi. Piyodani e2 dan e4 ga suring."}}
+    ]
+  },
+  {
+    "id": "l1-rook-bishop",
+    "title": {"en": "The rook and the bishop", "uz": "Rux va fil"},
+    "steps": [
+      {"fen": "7k/8/8/8/3R4/8/8/K7 w - - 0 1", "arrows": [["d4", "d8"], ["d4", "h4"], ["d4", "d1"], ["d4", "a4"]],
+       "text": {"en": "The rook moves in straight lines: up, down, left or right, as far as it likes.",
+                "uz": "Rux to‘g‘ri chiziq bo‘ylab yuradi: yuqoriga, pastga, chapga yoki o‘ngga, xohlagancha uzoqqa."}},
+      {"fen": "7k/8/3b4/8/3R4/8/8/K7 w - - 0 1", "expect": ["d4d6"],
+       "text": {"en": "Pieces capture by moving onto an enemy piece. Capture the black bishop with your rook.",
+                "uz": "Donalar raqib donasi turgan katakka yurib uni uradi. Qora filni ruxingiz bilan uring."}},
+      {"fen": "7k/8/8/8/3B4/8/8/K7 w - - 0 1", "arrows": [["d4", "h8"], ["d4", "a7"], ["d4", "g1"], ["d4", "a1"]],
+       "text": {"en": "The bishop moves diagonally, as far as it likes. It always stays on squares of one colour.",
+                "uz": "Fil diagonal bo‘ylab xohlagancha uzoqqa yuradi. U doim bir xil rangdagi kataklarda qoladi."}},
+      {"fen": "7k/n7/8/8/3B4/8/8/K7 w - - 0 1", "expect": ["d4a7"],
+       "text": {"en": "Capture the black knight with your bishop.",
+                "uz": "Qora otni filingiz bilan uring."}}
+    ]
+  },
+  {
+    "id": "l1-queen-king",
+    "title": {"en": "The queen and the king", "uz": "Farzin va shoh"},
+    "steps": [
+      {"fen": "7k/8/8/8/3Q4/8/8/K7 w - - 0 1", "arrows": [["d4", "d8"], ["d4", "h8"], ["d4", "h4"], ["d4", "a1"]],
+       "text": {"en": "The queen is the strongest piece. She moves like a rook and a bishop together.",
+                "uz": "Farzin eng kuchli dona. U rux va fil kabi birga yuradi."}},
+      {"fen": "7k/8/8/8/3Q3r/8/8/K7 w - - 0 1", "expect": ["d4h4"],
+       "text": {"en": "Capture the black rook with your queen.",
+                "uz": "Qora ruxni farziningiz bilan uring."}},
+      {"fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1", "highlight": ["d1", "d2", "e2", "f2", "f1"],
+       "text": {"en": "The king moves one square in any direction. He is the most important piece: the game is about him.",
+                "uz": "Shoh istalgan tomonga bir katak yuradi. U eng muhim dona: butun o‘yin uning atrofida."}},
+      {"fen": "4k3/8/8/8/8/8/3p4/4K3 w - - 0 1", "expect": ["e1d2"],
+       "text": {"en": "The black pawn attacks your king. Capture it with the king.",
+                "uz": "Qora piyoda shohingizga hujum qilyapti. Uni shoh bilan uring."}}
+    ]
+  },
+  {
+    "id": "l1-knight",
+    "title": {"en": "The knight", "uz": "Ot"},
+    "steps": [
+      {"fen": "7k/8/8/8/3N4/8/8/K7 w - - 0 1", "highlight": ["c6", "e6", "f5", "f3", "e2", "c2", "b3", "b5"],
+       "text": {"en": "The knight moves in an L shape: two squares one way, then one square to the side. It is the only piece that can jump over others.",
+                "uz": "Ot \"G\" harfi shaklida yuradi: bir tomonga ikki katak, keyin yon tomonga bir katak. U boshqa donalar ustidan sakray oladigan yagona dona."}},
+      {"fen": "7k/8/4q3/8/3N4/8/8/K7 w - - 0 1", "expect": ["d4e6"],
+       "text": {"en": "Capture the black queen with your knight.",
+                "uz": "Qora farzinni otingiz bilan uring."}},
+      {"fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", "expect": ["d5c7"],
+       "text": {"en": "A fork attacks two pieces at once. Find the knight move that attacks the king and the rook together.",
+                "uz": "Ikki tomonlama hujum bir vaqtda ikki donaga hujum qiladi. Shoh va ruxga birga hujum qiladigan ot yurishini toping."}}
+    ]
+  },
+  {
+    "id": "l1-pawn",
+    "title": {"en": "The pawn", "uz": "Piyoda"},
+    "steps": [
+      {"fen": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", "arrows": [["e2", "e4"]],
+       "text": {"en": "A pawn moves straight forward one square. On its first move it may go two squares.",
+                "uz": "Piyoda oldinga bir katak yuradi. Birinchi yurishida ikki katak yura oladi."}},
+      {"fen": "4k3/8/8/8/3n4/4P3/8/4K3 w - - 0 1", "expect": ["e3d4"],
+       "text": {"en": "Pawns capture diagonally forward. Capture the knight with your pawn.",
+                "uz": "Piyoda diagonal bo‘ylab oldinga uradi. Otni piyodangiz bilan uring."}},
+      {"fen": "7k/4P3/8/8/8/8/8/K7 w - - 0 1", "expect": ["e7e8q"],
+       "text": {"en": "A pawn that reaches the last row becomes a new piece, usually a queen. Push your pawn and choose a queen.",
+                "uz": "Oxirgi qatorga yetgan piyoda yangi donaga, odatda farzinga aylanadi. Piyodani suring va farzinni tanlang."}},
+      {"fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "expect": ["e5d6"],
+       "text": {"en": "En passant: the black pawn has just moved two squares past yours. You may capture it as if it moved one. Capture it now.",
+                "uz": "Yo‘lakay urish: qora piyoda hozirgina ikki katak yurib, sizning piyodangiz yonidan o‘tdi. Uni bir katak yurgandek urishingiz mumkin. Hozir uring."}}
+    ]
+  },
+  {
+    "id": "l1-check",
+    "title": {"en": "Check", "uz": "Shax"},
+    "steps": [
+      {"fen": "4k3/8/8/8/8/8/8/4R1K1 b - - 0 1", "arrows": [["e1", "e8"]],
+       "text": {"en": "When a king is attacked, it is in check. The player in check must get out of it at once.",
+                "uz": "Shohga hujum qilinsa, bu shax deyiladi. Shax olgan o‘yinchi darhol undan qutulishi kerak."}},
+      {"fen": "4k3/8/8/8/8/8/8/R5K1 w - - 0 1", "goal": "check",
+       "text": {"en": "Give check to the black king with your rook.",
+                "uz": "Ruxingiz bilan qora shohga shax bering."}},
+      {"fen": "4k3/8/8/8/8/8/8/4R1K1 b - - 0 1", "goal": "any",
+       "text": {"en": "Now you play Black and your king is in check. Move it to a safe square.",
+                "uz": "Endi siz qoralar bilan o‘ynaysiz va shohingizga shax berilgan. Uni xavfsiz katakka olib o‘ting."}}
+    ]
+  },
+  {
+    "id": "l1-mate",
+    "title": {"en": "Checkmate", "uz": "Mot"},
+    "steps": [
+      {"fen": "R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1", "arrows": [["a8", "g8"]],
+       "text": {"en": "Checkmate: the king is in check and has no way out. The game is over, and the side that gave mate wins.",
+                "uz": "Mot: shohga shax berilgan va qutulish yo‘li yo‘q. O‘yin tugaydi, mot bergan tomon yutadi."}},
+      {"fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "goal": "mate",
+       "text": {"en": "The black king is trapped behind its own pawns. Checkmate it in one move.",
+                "uz": "Qora shoh o‘z piyodalari ortida qamalib qolgan. Unga bir yurishda mot bering."}},
+      {"fen": "7k/8/6K1/8/8/8/8/Q7 w - - 0 1", "goal": "mate",
+       "text": {"en": "Your king helps the queen. Find the checkmate in one move.",
+                "uz": "Shohingiz farzinga yordam beradi. Bir yurishda motni toping."}},
+      {"fen": "k7/8/1K6/8/8/8/8/7Q w - - 0 1", "goal": "mate",
+       "text": {"en": "One more: checkmate the king in the corner.",
+                "uz": "Yana bittasi: burchakdagi shohga mot bering."}}
+    ]
+  },
+  {
+    "id": "l1-castle-draw",
+    "title": {"en": "Castling and draws", "uz": "Rokirovka va durang"},
+    "steps": [
+      {"fen": "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "arrows": [["e1", "g1"], ["e1", "c1"]],
+       "text": {"en": "Castling moves the king two squares toward a rook, and the rook jumps over to the other side. It keeps the king safe. You can't castle if the king or that rook has moved, or out of, through or into check.",
+                "uz": "Rokirovkada shoh ruxga tomon ikki katak yuradi, rux esa uning ustidan o‘tib, narigi tomonga o‘tadi. Bu shohni xavfsiz qiladi. Shoh yoki shu rux yurgan bo‘lsa, shuningdek shax ostida, shax ostidagi katakdan o‘tib yoki shax ostiga rokirovka qilib bo‘lmaydi."}},
+      {"fen": "4k3/8/8/8/8/8/8/4K2R w K - 0 1", "expect": ["e1g1"],
+       "text": {"en": "Castle short: move your king two squares to the right.",
+                "uz": "Qisqa rokirovka qiling: shohingizni o‘ngga ikki katak suring."}},
+      {"fen": "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1", "expect": ["e1c1"],
+       "text": {"en": "Castle long: move your king two squares to the left.",
+                "uz": "Uzun rokirovka qiling: shohingizni chapga ikki katak suring."}},
+      {"fen": "k7/2Q5/1K6/8/8/8/8/8 b - - 0 1",
+       "text": {"en": "Stalemate: Black is not in check but has no legal move. That is a draw, not a win! Be careful when you are winning.",
+                "uz": "Pat: qoralarga shax berilmagan, lekin qonuniy yurish yo‘q. Bu yutuq emas, durang! Yutayotganingizda ehtiyot bo‘ling."}}
+    ]
+  }
+]

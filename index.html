@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EduNest Chess · Teacher A'zamjon Toxirov</title>
+  <meta name="description" content="Learn chess from your first move to master level: lessons, puzzles and games against the computer. In English and Uzbek.">
+  <meta name="theme-color" content="#7B3FE4">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/onest-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/chessboard.css">
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/markers/markers.css">
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="#/home" aria-label="EduNest Chess">
+      <img src="assets/logo.svg" alt="" width="34" height="34">
+      <span><b>EduNest</b> Chess</span>
+    </a>
+    <button class="lang" id="lang" type="button"></button>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Main"></nav>
+  <main id="view" class="view" tabindex="-1"></main>
+  <footer class="foot" id="footer"></footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

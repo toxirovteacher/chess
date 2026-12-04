@@ -1,0 +1,48 @@
+// Progress kept on this device under one localStorage key.
+export const KEY = "edunest-chess-v1";
+
+export function defaults() {
+  return {
+    v: 1,
+    lang: null,
+    puzzle: { rating: 1200, solved: [], streak: 0, best: 0 },
+    lessons: {},
+    games: [],
+  };
+}
+
+function merge(base, data) {
+  if (!data || typeof data !== "object" || data.v !== 1) return base;
+  const p = data.puzzle && typeof data.puzzle === "object" ? data.puzzle : {};
+  return {
+    v: 1,
+    lang: data.lang === "en" || data.lang === "uz" ? data.lang : null,
+    puzzle: {
+      rating: Number.isFinite(p.rating) ? p.rating : base.puzzle.rating,
+      solved: Array.isArray(p.solved) ? p.solved.slice(-2000) : [],
+      streak: Number.isFinite(p.streak) ? p.streak : 0,
+      best: Number.isFinite(p.best) ? p.best : 0,
+    },
+    lessons: data.lessons && typeof data.lessons === "object" ? data.lessons : {},
+    games: Array.isArray(data.games) ? data.games.slice(-50) : [],
+  };
+}
+
+export function load(storage = globalThis.localStorage) {
+  try {
+    return merge(defaults(), JSON.parse(storage?.getItem(KEY) ?? "null"));
+  } catch {
+    return defaults();
+  }
+}
+
+export function save(state, storage = globalThis.localStorage) {
+  try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+}
+
+export function update(fn, storage = globalThis.localStorage) {
+  const s = load(storage);
+  fn(s);
+  save(s, storage);
+  return s;
+}
