@@ -7,6 +7,15 @@ import { playMoveSound, sounds } from "../sound.js";
 import { getEngine } from "../engine.js";
 
 const LEVEL_KEY = "edunest-chess-level";
+const COACH_KEY = "edunest-chess-coach";
+const COACH_DEPTH = 8;
+const BLUNDER = 200;
+
+/** Engine score (side to move) -> centipawns, clamped so mates compare sensibly. */
+export function cpOf(score) {
+  if (score.mate != null) return score.mate > 0 ? 1500 : -1500;
+  return Math.max(-1500, Math.min(1500, score.cp));
+}
 
 export function gameOverReason(game) {
   if (game.isCheckmate()) return "why_checkmate";
@@ -41,11 +50,18 @@ export async function render(root) {
             <button class="chip" data-c="b">${esc(t("play_black"))}</button>
             <button class="chip" data-c="r">${esc(t("play_random"))}</button>
           </div>
+          <p class="field">${esc(t("coach"))}</p>
+          <div class="chips" id="coachopt">
+            <button class="chip" data-k="1">${esc(t("on"))}</button>
+            <button class="chip" data-k="0">${esc(t("off"))}</button>
+          </div>
+          <p class="muted small">${esc(t("coach_sub"))}</p>
           </div>
           <button class="btn primary big" id="startgame">${esc(t("play_start"))}</button>
         </div>
         <div id="ingame" hidden>
           <p class="status" id="status" role="status" aria-live="polite"></p>
+          <div class="coach" id="coach" hidden role="status" aria-live="polite"><span class="coach-face" aria-hidden="true">🦉</span><div><p id="coachtext"></p><div class="row" id="coachbtns"></div></div></div>
           <ol class="movelist" id="moves"></ol>
           <div class="row wrap">
             <button class="btn" id="undo">${esc(t("play_undo"))}</button>
@@ -65,7 +81,27 @@ export async function render(root) {
   $("#level").oninput = (e) => { level = +e.target.value; $("#lv").textContent = level; localStorage.setItem(LEVEL_KEY, level); };
   const pickColor = (c) => { colorPick = c; root.querySelectorAll("#colors .chip").forEach((b) => b.toggleAttribute("aria-pressed", b.dataset.c === c)); };
   $("#colors").onclick = (e) => e.target.dataset?.c && pickColor(e.target.dataset.c);
+  const coachSaved = localStorage.getItem(COACH_KEY);
+  let coach = coachSaved == null ? level <= 5 : coachSaved === "1";
+  const pickCoach = (on) => { coach = on; root.querySelectorAll("#coachopt .chip").forEach((b) => b.toggleAttribute("aria-pressed", (b.dataset.k === "1") === on)); };
+  $("#coachopt").onclick = (e) => { if (e.target.dataset?.k) { pickCoach(e.target.dataset.k === "1"); localStorage.setItem(COACH_KEY, e.target.dataset.k); } };
+  pickCoach(coach);
   pickColor("w"); pickMode("cpu");
+  let evalYou = null; // your evaluation (cp) in the position where it is your turn
+
+  function say(key, vars, buttons = []) {
+    $("#coach").hidden = false;
+    $("#coachtext").textContent = t(key, vars);
+    $("#coachbtns").innerHTML = buttons.map((b, i) => `<button class="btn ${i ? "" : "primary"}" data-i="${i}">${esc(t(b.key))}</button>`).join("");
+    $("#coachbtns").onclick = (e) => { const b = buttons[+e.target.dataset?.i]; if (b) b.run(); };
+  }
+  const hush = () => { $("#coach").hidden = true; };
+  const coachOn = () => mode === "cpu" && coach;
+  async function evalForYou() {
+    const r = await engine.evaluate(board.game.fen(), COACH_DEPTH);
+    const cp = cpOf(r.score);
+    return { cp: board.game.turn() === you ? cp : -cp, best: r.best };
+  }
 
   const engine = getEngine();
   const board = createBoard($("#board"), {
@@ -125,8 +161,27 @@ export async function render(root) {
     renderMoves();
     if (checkEnd()) return;
     if (mode === "friend") { sideStatus(); if (globalThis.matchMedia?.("(max-width: 899px)").matches) await board.orient(board.game.turn()); return; }
-    if (board.game.turn() !== you) await computerMove();
-    else setStatus("play_your_turn");
+    hush();
+    if (board.game.turn() !== you) {
+      if (coachOn() && evalYou != null) {
+        thinking = true;
+        setStatus("coach_looking");
+        const fen = board.game.fen();
+        const after = await evalForYou();
+        if (!alive || !playing || board.game.fen() !== fen) { thinking = false; return; }
+        const loss = evalYou - after.cp;
+        if (loss >= BLUNDER && after.cp < 300) {
+          setStatus("");
+          sounds.bad();
+          return say(after.cp <= -1400 ? "coach_mate_threat" : "coach_blunder", { n: Math.round(loss / 100) }, [
+            { key: "coach_takeback", run: async () => { hush(); board.game.undo(); await board.sync(); renderMoves(); thinking = false; setStatus("coach_try_again"); } },
+            { key: "coach_continue", run: async () => { hush(); evalYou = after.cp; await computerMove(); } },
+          ]);
+        }
+        evalYou = after.cp;
+      }
+      await computerMove();
+    } else setStatus("play_your_turn");
   }
 
   async function computerMove() {
@@ -137,14 +192,24 @@ export async function render(root) {
     if (!alive || !playing || board.game.fen() !== fen || !best) { thinking = false; return; }
     const m = await board.play(best);
     playMoveSound(m, board.game);
-    thinking = false;
     renderMoves();
-    if (!checkEnd()) setStatus("play_your_turn");
+    if (checkEnd()) { thinking = false; return; }
+    if (coachOn()) {
+      const before = evalYou;
+      const now = await evalForYou();
+      if (!alive || !playing) { thinking = false; return; }
+      evalYou = now.cp;
+      if (before != null && now.cp - before >= BLUNDER && now.cp > 150) {
+        say("coach_punish", {}, [{ key: "play_hint", run: () => { hush(); if (now.best) board.arrow(now.best.slice(0, 2), now.best.slice(2, 4)); } }]);
+      }
+    }
+    thinking = false;
+    setStatus("play_your_turn");
   }
 
   async function newGame() {
     you = mode === "friend" ? "w" : colorPick === "r" ? (Math.random() < 0.5 ? "w" : "b") : colorPick;
-    playing = true; ended = false;
+    playing = true; ended = false; evalYou = null; hush();
     $("#setup").hidden = true; $("#ingame").hidden = false; $("#result").hidden = true;
     await board.orient(you);
     await board.set("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", null, false);
@@ -154,6 +219,7 @@ export async function render(root) {
     if (mode === "friend") return sideStatus();
     setStatus("play_loading");
     await engine.ready;
+    if (coachOn()) evalYou = 0;
     if (you === "b") await computerMove(); else setStatus("play_your_turn");
   }
   function showSetup() { playing = false; $("#setup").hidden = false; $("#ingame").hidden = true; }
@@ -172,6 +238,8 @@ export async function render(root) {
     if (mode === "cpu" && g.turn() !== you) g.undo();
     await board.sync();
     renderMoves();
+    hush();
+    if (coachOn()) { thinking = true; evalYou = (await evalForYou()).cp; thinking = false; }
     mode === "friend" ? sideStatus() : setStatus("play_your_turn");
   };
   $("#hint").onclick = async () => {
