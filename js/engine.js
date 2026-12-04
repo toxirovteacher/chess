@@ -1,5 +1,5 @@
 // Stockfish in a Web Worker. One engine for the whole site, loaded only when a page needs it.
-const ENGINE_URL = new URL("../vendor/stockfish/stockfish-19-lite-single.js", import.meta.url).href;
+const ENGINE_URL = "/vendor/stockfish/stockfish-19-lite-single.js";
 const SKILL = [0, 2, 4, 6, 8, 10, 12, 15, 18, 20];
 const MOVETIME = [80, 120, 160, 220, 300, 400, 550, 750, 1000, 1400];
 

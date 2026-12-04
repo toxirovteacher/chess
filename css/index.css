@@ -1,0 +1,5 @@
+@import "../vendor/cm-chessboard/assets/chessboard.css";
+@import "../vendor/cm-chessboard/assets/extensions/markers/markers.css";
+@import "../vendor/cm-chessboard/assets/extensions/arrows/arrows.css";
+@import "../vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css";
+@import "./app.css";

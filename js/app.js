@@ -55,16 +55,22 @@ function markTab() {
   document.querySelectorAll("#tabs a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === tab));
 }
 
+const loader = () => `<div class="loader" role="status"><span class="spin" aria-hidden="true"></span><span>${t("loading")}</span></div>`;
+
 async function route() {
   const { name, params } = parse();
   if (typeof cleanup === "function") cleanup();
   cleanup = null;
   markTab();
   const root = $("#view");
-  root.innerHTML = "";
+  root.innerHTML = loader();
   root.className = `view view-${name}`;
-  const mod = await ROUTES[name]();
-  cleanup = await mod.render(root, params);
+  try {
+    const mod = await ROUTES[name]();
+    cleanup = await mod.render(root, params);
+  } finally {
+    document.getElementById("boot")?.remove();
+  }
   root.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -90,7 +96,7 @@ function loadTelegram() {
     document.body.classList.add("in-telegram");
     tg.ready();
     tg.expand();
-    try { tg.setHeaderColor("#7B3FE4"); tg.setBackgroundColor("#F5F3FA"); } catch { /* older Telegram */ }
+    try { tg.setHeaderColor("#262421"); tg.setBackgroundColor("#262421"); } catch { /* older Telegram */ }
     tg.BackButton.onClick(() => { location.hash = "#/home"; });
   });
 }
@@ -98,7 +104,8 @@ function loadTelegram() {
 export async function start() {
   applySettings();
   wakeServer();
-  await loadTelegram();
+  // Never let a slow Telegram script keep students staring at a blank page.
+  await Promise.race([loadTelegram(), new Promise((r) => setTimeout(r, 2500))]);
   // Signed-in automatically inside Telegram; on the web, refresh the saved account quietly.
   const initData = globalThis.Telegram?.WebApp?.initData;
   const auth = initData ? loginWebApp(initData).catch(() => null) : signedIn() ? refreshMe().catch(() => null) : null;

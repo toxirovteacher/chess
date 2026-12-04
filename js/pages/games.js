@@ -177,7 +177,7 @@ function roundGame(root, id, $, fb, actions) {
 // Mate Sprint and Safe Square: 60 seconds, as many as you can.
 async function timedGame(root, id, $, fb, actions) {
   let score = 0, deadline = 0, running = false, alive = true, timer = 0, cur = null, mates = null;
-  if (id === "sprint") mates = await fetch(new URL("../../data/mate1.json", import.meta.url)).then((r) => r.json());
+  if (id === "sprint") mates = await fetch("/data/mate1.json").then((r) => r.json());
   const board = createBoard($("#board"), {
     canMove: () => running,
     onMove: (move, game) => {

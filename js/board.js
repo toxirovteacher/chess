@@ -17,7 +17,7 @@ export function rawBoard(el, position) {
     extensions: [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }],
   });
 }
-const ASSETS = new URL("../vendor/cm-chessboard/assets/", import.meta.url).href;
+const ASSETS = "/vendor/cm-chessboard/assets/";
 
 /**
  * createBoard(el, opts)

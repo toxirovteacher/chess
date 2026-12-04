@@ -48,3 +48,17 @@ export function dailyIndex(dateStr, n) {
   for (const c of dateStr) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return h % n;
 }
+
+/** Rank by rating. Players stay "new" until they have played 5 rated games. */
+export const RANKS = [
+  { key: "pawn", icon: "♟", min: 0 },
+  { key: "knight", icon: "♞", min: 1000 },
+  { key: "bishop", icon: "♝", min: 1200 },
+  { key: "rook", icon: "♜", min: 1400 },
+  { key: "queen", icon: "♛", min: 1600 },
+  { key: "king", icon: "♚", min: 1800 },
+];
+export function rankOf(rating, games = 99) {
+  if (games < 5) return { key: "new", icon: "☆", min: null };
+  return [...RANKS].reverse().find((r) => rating >= r.min);
+}

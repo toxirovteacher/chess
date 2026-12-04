@@ -1,3 +1,5 @@
+import { rankBadge } from "../rank.js";
+const catOf = (m) => (m <= 1 ? "bullet" : m <= 5 ? "blitz" : "rapid");
 import { t } from "../i18n.js";
 import { esc } from "../data.js";
 import { api, me, signedIn, onAuth } from "../net.js";
@@ -25,12 +27,13 @@ export async function render(root) {
       <section class="panel play-card">
         <div class="who">
           <span class="avatar">${esc((p.name || "?")[0])}</span>
-          <div><b>${esc(p.name)}</b><div class="ratings">${CATS.map((c) => `<span>${esc(t("cat_" + c))} <b>${p.ratings?.[c] ?? 1200}</b></span>`).join("")}</div></div>
+          <div><b>${esc(p.name)}</b> ${rankBadge(p.ratings?.[catOf(mins)], p.games)}<div class="ratings">${CATS.map((c) => `<span>${esc(t("cat_" + c))} <b>${p.ratings?.[c] ?? 1200}</b></span>`).join("")}</div></div>
         </div>
+        <p class="muted small">${esc(t("rank_how"))}</p>
         <p class="field">${esc(t("on_time"))}</p>
         <div class="tc" id="tc">${TCS.map((m) => `<button class="chip big-chip" data-m="${m}" ${m === mins ? "aria-pressed" : ""}>${esc(t("on_min", { n: m }))}</button>`).join("")}</div>
         <button class="btn primary huge" id="play">${esc(t("on_play"))}</button>
-        <div id="search" class="search" hidden><span class="spinner" aria-hidden="true"></span><span>${esc(t("on_searching"))}</span>
+        <div id="search" class="search" hidden><span class="spinner" aria-hidden="true"></span><span>${esc(t("on_searching"))}<br><small class="muted">${esc(t("on_search_level"))}</small></span>
           <button class="btn" id="cancel">${esc(t("on_cancel"))}</button></div>
         <button class="btn wide" id="friend">👥 ${esc(t("on_friend"))}</button>
         <div id="invite" class="invite" hidden></div>
@@ -117,7 +120,7 @@ export async function render(root) {
     const el = root.querySelector("#leaders");
     try {
       const r = await api("leaders", { cat });
-      el.innerHTML = r.players.length ? r.players.map((p) => `<li><span>${esc(p.name)}${p.username ? ` <small class="muted">@${esc(p.username)}</small>` : ""}</span><b>${p.ratings?.[cat] ?? 1200}</b></li>`).join("")
+      el.innerHTML = r.players.length ? r.players.map((p) => `<li><span>${esc(p.name)}${p.username ? ` <small class="muted">@${esc(p.username)}</small>` : ""}</span><span>${rankBadge(p.ratings?.[cat], p.games)} <b>${p.ratings?.[cat] ?? 1200}</b></span></li>`).join("")
         : `<li class="muted">${esc(t("on_no_leaders"))}</li>`;
     } catch { el.innerHTML = ""; }
   }

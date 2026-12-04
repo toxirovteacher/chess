@@ -114,3 +114,12 @@ test("mergeProgress keeps the newer week, streak and best mini-game stars", asyn
   assert.equal(out.xp, 80); assert.deepEqual(out.xpWeek, { week: "2026-W49", xp: 80 });
   assert.deepEqual(out.streak, { days: 3, last: "2026-12-04" }); assert.deepEqual(out.mini, { hunt: 3, stop: 2 });
 });
+
+test("ranks follow rating, new players are unranked", async () => {
+  const { rankOf } = await import("../js/logic.js");
+  assert.equal(rankOf(1500, 2).key, "new");
+  assert.equal(rankOf(950, 10).key, "pawn");
+  assert.equal(rankOf(1200, 10).key, "bishop");
+  assert.equal(rankOf(1399, 10).key, "bishop");
+  assert.equal(rankOf(1850, 10).key, "king");
+});

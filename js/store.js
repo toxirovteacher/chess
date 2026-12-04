@@ -1,6 +1,6 @@
 // Progress kept on this device under one localStorage key.
 export const KEY = "edunest-chess-v1";
-export const BOARDS = ["purple", "green", "brown", "blue"];
+export const BOARDS = ["green", "brown", "blue"];
 export const PIECES = ["standard", "staunty"];
 
 export function defaults() {
@@ -10,7 +10,7 @@ export function defaults() {
     puzzle: { rating: 1200, solved: [], streak: 0, best: 0 },
     lessons: {},
     games: [],
-    settings: { board: "purple", pieces: "standard", sound: true },
+    settings: { board: "green", pieces: "standard", sound: true },
     rush: { best: 0 },
     xp: 0,
     xpWeek: { week: "", xp: 0 },

@@ -1,3 +1,4 @@
+import { rankBadge } from "../rank.js";
 import { addXP, markDaily } from "../xp.js";
 import { t } from "../i18n.js";
 import { esc } from "../data.js";
@@ -90,7 +91,7 @@ export async function render(root, [key]) {
   function bar(side) {
     const p = side === "w" ? state.white : state.black;
     const r = side === "w" ? state.white_rating : state.black_rating;
-    return `<span class="avatar small">${esc((p?.name || "?")[0])}</span><b>${esc(p?.name || "…")}</b>${r ? `<span class="muted">(${r})</span>` : ""}
+    return `<span class="avatar small">${esc((p?.name || "?")[0])}</span><b>${esc(p?.name || "…")}</b>${r ? ` ${rankBadge(r, p?.games)} <span class="muted">${r}</span>` : ""}
       <span class="clock" data-side="${side}"></span>`;
   }
 

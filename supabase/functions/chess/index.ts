@@ -180,7 +180,12 @@ const actions: Record<string, (uid: number, b: any) => Promise<unknown>> = {
       const [me] = await tx`select ratings from chess.players where id = ${uid}`;
       const cat = category(base);
       const myR = me.ratings[cat] ?? 1200;
+      // Same level first: allow ±150 rating, widening by 10 points per second either player has waited
+      // (±450 after 30 s, anyone after about a minute), so nobody waits forever in a small class.
+      const [mine] = await tx`select extract(epoch from now() - joined_at)::float8 as w from chess.queue where player_id = ${uid} and base_ms = ${base}`;
+      const myWait = Math.max(0, Number(mine?.w ?? 0));
       const [opp] = await tx`select * from chess.queue where base_ms = ${base} and player_id <> ${uid}
+        and abs(rating - ${myR}) <= 150 + 10 * greatest(extract(epoch from now() - joined_at)::float8, ${myWait}::float8)
         order by abs(rating - ${myR}), joined_at limit 1 for update`;
       if (!opp) {
         await tx`insert into chess.queue (player_id, base_ms, rating) values (${uid}, ${base}, ${myR})

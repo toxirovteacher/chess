@@ -1,6 +1,6 @@
 // Loads and caches the site's JSON data.
 const cache = {};
-const get = (path) => (cache[path] ??= fetch(new URL(`../${path}`, import.meta.url)).then((r) => {
+const get = (path) => (cache[path] ??= fetch(`/${path}`).then((r) => {
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 }));
