@@ -105,8 +105,11 @@ h2 { font-size: 1.1rem; margin: 0 0 .4rem; font-weight: 600; }
 .stars.big { font-size: 2rem; margin: .2rem 0; }
 
 /* Board pages */
-.split { display: grid; gap: 18px; grid-template-columns: 1fr; align-items: start; }
+.split { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* Grid children must be allowed to shrink, or a long move list widens the whole page. */
+.split > *, .game-col, .board-wrap { min-width: 0; }
 @media (min-width: 900px) { .split { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); } }
+.side { min-width: 0; max-width: 100%; }
 .board-wrap { position: relative; display: flex; gap: 8px; }
 .board { width: 100%; max-width: 620px; margin: 0 auto; aspect-ratio: 1; }
 .side { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
@@ -388,3 +391,10 @@ a, button, .chip, .btn, input[type=range] { touch-action: manipulation; -webkit-
 .movelist.strip::-webkit-scrollbar { display: none; }
 .movelist.strip li { flex: none; display: flex; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: .9rem; }
 .movelist.strip li:nth-child(odd) { background: rgba(255, 255, 255, .06); }
+
+/* Player bars: one line, long names shorten with "…" instead of wrapping. */
+.pbar > b { min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbar .rank, .pbar .muted { flex: none; }
+.pbar .clock { margin-left: auto; flex: none; }
+/* Toasts sit below the top bar, not on top of it. */
+.toast { top: calc(70px + var(--tg-content-safe-area-inset-top, 0px)); background: rgba(10, 16, 51, .96); }
